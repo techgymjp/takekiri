@@ -10,7 +10,7 @@ const UNITS = {
     rewarded: 'ca-app-pub-3940256099942544/5224354917',
   },
   // 本番。空の種類は出さない。ID を入れるときは strings.xml の admob_app_id も差し替える
-  production: { banner: 'ca-app-pub-6411535997477460/6032536084', interstitial: 'ca-app-pub-6411535997477460/9037497047', rewarded: '' },
+  production: { banner: 'ca-app-pub-6411535997477460/6032536084', interstitial: 'ca-app-pub-6411535997477460/9037497047', rewarded: 'ca-app-pub-6411535997477460/1568557793' },
 };
 const RETRY_MS = 20000; // 読み込みに失敗したら、少し待って再挑戦する
 const cap = window.Capacitor;
