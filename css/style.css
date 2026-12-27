@@ -1,5 +1,5 @@
 :root { --ink: #1d3320; --paper: #fffbe9; --red: #c8321f;
-  --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px); }
+  --top: env(safe-area-inset-top, 0px); --bottom: calc(env(safe-area-inset-bottom, 0px) + var(--banner-h, 0px)); } /* --banner-h は広告の帯の高さ。アプリだけ */
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: #d3e0cd; }
@@ -62,6 +62,8 @@ h1 small:empty { display: none; }
 #today { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 10px; font-size: 14px; font-weight: 700; line-height: 1.3; }
 #dayAhead { display: flex; align-items: center; gap: 7px; } #dayAhead img { width: 30px; height: 30px; }
 .daily #next { order: 2; }
+#redo { grid-column: 1 / -1; animation: rise .3s ease-out; }
+#redid { grid-column: 1 / -1; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.2; }
 @keyframes rise { from { opacity: 0; } }
 
 #how { position: fixed; inset: 0; z-index: 2; background: var(--paper); overflow-y: auto; -webkit-overflow-scrolling: touch; }
@@ -70,6 +72,12 @@ h2 { font-size: 30px; line-height: 1.2; }
 .keys, .pc .touch { display: none; }
 .pc .keys { display: block; }
 #howClose { margin-top: 8px; }
+#appInfo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 18px; font-size: 14px; }
+#appInfo a { color: inherit; padding: 12px 0; } #appInfo button { background: #e9e2c4; font-size: 14px; }
+
+#pause { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: calc(var(--top) + 20px) 24px calc(var(--bottom) + 20px); background: rgba(20, 40, 22, .5); }
+#pause div { display: grid; gap: 14px; width: min(100%, 320px); padding: 20px; border-radius: 22px; background: var(--paper); text-align: center; }
+#pause button:not(.main) { background: #e9e2c4; }
 
 /* 背の低い画面（横向きのスマホ） */
 @media (max-height: 560px) {

@@ -1,0 +1,8 @@
+{
+  "appId": "jp.techgym.takekiri",
+  "appName": "Bamboo Cutting",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#d3e0cd"
+  }
+}

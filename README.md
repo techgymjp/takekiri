@@ -73,6 +73,30 @@ npm test
 
 `main` に push すると GitHub Pages に反映されます。
 
+## Android アプリ
+
+[Capacitor](https://capacitorjs.com/) でゲームをそのままアプリに入れています（`android/`）。通信がなくても遊べます。パッケージ名は `jp.techgym.takekiri` で、Google Play に出したあとは変えられません。
+
+- 動作確認用の APK（テスト広告）: https://github.com/techgymjp/takekiri/releases/tag/android-latest
+- APK を直接: https://github.com/techgymjp/takekiri/releases/latest/download/takekiri.apk
+
+![リリース画面の QR コード](docs/apk-qr.png)
+
+`main` に push すると、GitHub Actions（`.github/workflows/android.yml`）が APK を作って差し替えます。
+
+| 広告 | 出す場面 |
+|---|---|
+| バナー | タイトル・遊び方・一時停止・門松の結果（竹を斬る間と、切り口の顔を見る間は出さない） |
+| 全画面 | はじめる・タイトルへ戻る・一時停止からの再開・もう一度／次のステージ。門松を作る3本の間には出さない |
+| リワード | 注文から大きく外れた1本を、同じ竹で斬り直す。門松1つに1回だけ。「今日の三本」では使えない。使うと結果とシェア文に出る |
+
+- 広告は `js/ads.js`。Web 版では何もしません。斬り直しの回数と案内の長さは `js/config.js` の `REDO`、注文から外れたかの判定は `js/guests.js` の `missed`
+- 本番の広告 ID は、`js/ads.js` の `production` と `android/app/src/main/res/values/strings.xml` の `admob_app_id` に入れます。空の種類は本番では出ません
+- Google Play 用の AAB は、本番の `admob_app_id` と、GitHub Secrets の署名鍵4つ（`ANDROID_KEYSTORE_BASE64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`）がそろうと作られます
+- 戻るボタンは、斬っている間は一時停止、タイトルと結果ではアプリを終了。別のアプリへ移ると一時停止して音も止めます（切り口の顔を見ている間は、動いていないので止めません）
+- 版の番号、プライバシーポリシー、広告の設定は「遊び方」の下に出ます
+- アイコンの元の絵は `assets/`。ストアの紹介文と画像は `docs/store/`
+
 ## ライセンス
 
 著作権はテックジム株式会社に帰属します（All rights reserved）。詳しくは `LICENSE` を見てください。

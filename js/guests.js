@@ -26,6 +26,17 @@ export function pleased(id, cuts) {
     case 'oni': return mean(cuts, stern);                                    // 笑わない顔
   }
 }
+// いま斬った1本が、注文から大きく外れたか
+export function missed(id, cuts) {
+  const c = cuts[cuts.length - 1];
+  switch (id) {
+    case 'granny': return c.smile < 0.35;
+    case 'soba': return c.face !== cuts[0].face;
+    case 'monk': return c.deg > 18;
+    case 'kid': return odd(c) < 0.5;
+    case 'oni': return stern(c) < 0.5;
+  }
+}
 export const HAPPY = 0.68; // これ以上で、客は大喜び
 
 // 客の似顔絵

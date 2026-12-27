@@ -29,6 +29,9 @@
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/ads.js">
+<link rel="modulepreload" href="js/ads-config.js">
+<link rel="modulepreload" href="js/build-info.js">
 </head>
 <body data-mode="title">
 <canvas id="view"></canvas>
@@ -55,11 +58,21 @@
 
 <section id="result" hidden>
   <p id="says" hidden><img id="saysFace" alt=""><span id="saysText"></span></p>
+  <button id="redo" data-t="redo" hidden></button>
   <p id="luck" hidden><span data-t="luck"></span><b id="luckNum">0</b></p>
+  <p id="redid" data-t="redid" hidden></p>
   <p id="today" hidden><span id="dayName"></span><span id="dayAhead"><span id="dayNext"></span><img id="dayFace" alt=""></span></p>
   <button id="next" class="main" data-t="next"></button>
   <button id="share" data-t="share"></button>
   <button id="again" data-t="again" hidden></button>
+</section>
+
+<section id="pause" hidden>
+  <div>
+    <h2 data-t="paused"></h2>
+    <button id="resume" class="main" data-t="resume"></button>
+    <button id="pauseHome" data-t="home"></button>
+  </div>
 </section>
 
 <section id="how" hidden>
@@ -76,6 +89,7 @@
     <p data-t="howLuck"></p>
     <p data-t="howDaily"></p>
     <button id="howClose" class="main" data-t="close"></button>
+    <p id="appInfo" hidden><a id="privacy" target="_blank" rel="noopener" data-t="privacy"></a><button id="adSet" data-t="adSet" hidden></button><span id="version"></span></p>
   </div>
 </section>
 <script>

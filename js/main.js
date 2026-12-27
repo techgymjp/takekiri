@@ -1,16 +1,18 @@
 import { makeBamboo, cutPlane, crosses, mouths, faceOf, smileOf, luckOf, slope } from './bamboo.js';
 import { createStage } from './scene.js';
-import { TIME } from './config.js';
+import { TIME, REDO } from './config.js';
 import { STAGES, swayAt } from './stages.js';
-import { GUESTS, PORTRAITS, HAPPY, pleased } from './guests.js';
+import { GUESTS, PORTRAITS, HAPPY, pleased, missed } from './guests.js';
 import { dayOf, dateOf, cardOf, bambooOf, recordOf, keep, finish } from './daily.js';
 import { createPace } from './pace.js';
 import * as audio from './audio.js';
+import * as ads from './ads.js';
+import './build-info.js';
 import { t, LANGS, getLang, setLang, detectLang } from './i18n.js';
 
 const GAME_URL = 'https://techgymjp.github.io/takekiri/';
 const $ = (id) => document.getElementById(id);
-const pc = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const pc = !ads.native && matchMedia('(hover: hover) and (pointer: fine)').matches;
 document.body.classList.toggle('pc', pc);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,6 +29,7 @@ function paintText() {
   STAGES.forEach((s, i) => { $('stage').options[i].textContent = t(s.id); });
   paintResult();
   document.title = t('name');
+  $('privacy').href = `https://techgym.jp/privacy-policy${getLang() === 'ja' ? '' : '-en'}/`;
 }
 
 const pace = createPace();
@@ -88,9 +91,9 @@ function rebuild() {
 function leaveDaily() { if (!daily) return; daily = null; setPlace(own.place); setGuest(own.guest); }
 
 /* ---- 進み方。title → rise → ready → cut → face →（stow → rise … を3本ぶん）→ gather → deliver → done ---- */
-let mode = 'title', clock = 0, bamboo, face, cuts = [], luck = 0, knocked = false, taps = 0, seen = 0, hintOn = true, from = null, held = false, swayClock = 0, swing = 0;
+let mode = 'title', clock = 0, bamboo, face, cuts = [], luck = 0, knocked = false, taps = 0, seen = 0, hintOn = true, from = null, held = false, swayClock = 0, swayFrom = 0, swing = 0;
 const swayOf = () => Math.max(STAGES[place].sway || 0, bamboo?.sway || 0), swaying = () => swayOf() > 0;
-let lean = 0, moved = false;
+let lean = 0, moved = false, redone = 0, paused = false, busy = false; // busy は広告を出している間
 
 function go(next) {
   mode = next; clock = 0;
@@ -103,11 +106,14 @@ function go(next) {
   const still = swaying() && (cuts.length === 0 || bamboo.kind === 'windy');
   $('hint').textContent = t(still && !hintOn ? 'hintStill' : 'hint');
   $('hint').hidden = !((hintOn || still) && next === 'ready');
-  paintResult();
+  paintResult(); paintBanner();
 }
+// 広告の帯は、題名（遊び方）・一時停止・門松の結果だけ。竹を斬る間は出さない
+const paintBanner = () => ads.setBanner(mode === 'title' || mode === 'done' || paused);
 function paintResult() {
   const done = mode === 'done';
   $('result').classList.toggle('done', done);
+  $('redid').hidden = !(done && redone); $('redo').hidden = true;
   $('luck').hidden = $('again').hidden = $('says').hidden = !done;
   $('orderText').textContent = t(`${who()}.order`); $('orderFace').src = $('saysFace').src = PORTRAITS[who()];
   $('saysText').textContent = words();
@@ -139,18 +145,44 @@ function showTitle() {
   stage.pose(9); stage.turn(1); stage.aim(1, 1.22);
   go('title');
 }
-function begin() { cuts = []; stage.readyHouse(who()); audio.breathe(); go('sink'); }
+function begin() { cuts = []; redone = 0; stage.readyHouse(who()); audio.breathe(); go('sink'); }
 function rise() {
   bamboo = daily ? bambooOf(daily.n, cuts.length) : makeBamboo(GUESTS[guest].kinds[cuts.length]); lean = bamboo.lean;
-  stage.plant(bamboo, cuts.length); stage.aim(0); stage.raise(-16);
-  go('rise');
+  swayFrom = swayClock;
+  stand();
+}
+function stand() { stage.plant(bamboo, cuts.length); stage.aim(0); stage.raise(-16); go('rise'); }
+
+/* ---- 広告を見て、いまの1本を斬り直す（アプリだけ）。同じ竹がもう一度立つ。今日の三本は全員が1回だけなので、使えない ---- */
+const canRedo = () => mode === 'face' && !daily && redone < REDO.limit && clock > REDO.wait && clock < REDO.wait + REDO.show && missed(who(), cuts) && ads.rewardReady();
+async function redo() {
+  if (busy || !canRedo()) return;
+  busy = true;
+  const seen = await ads.showRewarded().finally(() => { busy = false; });
+  if (!seen) { clock = REDO.wait + REDO.show; return; } // 最後まで見なければ、そのまま先へ
+  redone++; cuts.pop(); lean = bamboo.lean; swayClock = swayFrom;
+  audio.breathe(); stand();
+}
+
+/* ---- 一時停止（アプリだけ。戻るボタンか、別のアプリへ移ったとき） ---- */
+function pause() {
+  if (paused || mode === 'title' || mode === 'done') return;
+  if (held) { letGo(); audio.breathe(); }
+  paused = true; $('pause').hidden = false; paintBanner();
+}
+function unpause() { paused = false; $('pause').hidden = true; paintBanner(); }
+// 全画面の広告を出してから進む。Web版ではすぐ進む
+async function afterAd(next) {
+  if (busy) return;
+  if (ads.native) { busy = true; await ads.showInterstitial().catch(() => {}); busy = false; }
+  next();
 }
 // 顔や門松を見たあと、先へ進む
 function forward() {
+  if (busy) return;
+  if (mode === 'done') { afterAd(daily ? goHome : () => { setPlace(place + 1); setGuest(guest + 1); begin(); }); return; }
   audio.breathe();
-  if (mode === 'done' && daily) goHome();
-  else if (mode === 'done') { setPlace(place + 1); setGuest(guest + 1); begin(); }
-  else if (cuts.length < 3) go('stow');
+  if (cuts.length < 3) go('stow');
   else assemble();
 }
 
@@ -177,7 +209,10 @@ function step(dt) {
     const k = Math.min(1, Math.max(0, (clock - hit) / TIME.turn));
     if (k > 0) { stage.turn(k); stage.aim(k * k * (3 - 2 * k)); }
     if (k === 1) { seen++; go('face'); }
-  } else if (mode === 'face' && clock < 2) stage.pose(TIME.beat + TIME.fall + TIME.turn + clock);
+  } else if (mode === 'face') {
+    if (clock < 2) stage.pose(TIME.beat + TIME.fall + TIME.turn + clock);
+    $('redo').hidden = !canRedo();
+  }
   else if (mode === 'stow') {
     const k = Math.min(1, clock / TIME.stow);
     stage.pose(9); stage.stow(cuts.length - 1, k); stage.aim(1 - k * k * (3 - 2 * k));
@@ -204,7 +239,7 @@ function lay(el, a, b, over = 0) {
 }
 const view = $('view');
 view.addEventListener('pointerdown', (e) => {
-  if (!e.isPrimary || e.button) return;
+  if (!e.isPrimary || e.button || paused || busy) return;
   audio.unlock();
   if (mode === 'face') { if (clock > 0.25) forward(); return; }
   if (mode === 'cut') { // 2回目からは、くるりを飛ばせる
@@ -240,20 +275,37 @@ view.addEventListener('pointerup', (e) => {
 view.addEventListener('pointercancel', () => { if (held) { letGo(); audio.breathe(); } });
 
 /* ---- ボタン ---- */
-$('start').onclick = () => { audio.unlock(); hintOn = true; swayClock = 0; begin(); };
-$('daily').onclick = () => { audio.unlock(); hintOn = true; swayClock = 0; beginDaily(); };
+$('start').onclick = () => { audio.unlock(); afterAd(() => { hintOn = true; swayClock = 0; begin(); }); };
+$('daily').onclick = () => { audio.unlock(); afterAd(() => { hintOn = true; swayClock = 0; redone = 0; beginDaily(); }); };
 $('next').onclick = forward;
-$('again').onclick = begin;
-function goHome() { letGo(); $('veil').style.opacity = 0; audio.breathe(); leaveDaily(); showTitle(); }
-$('home').onclick = goHome;
-document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'title') paintDaily(); }); // 日付が変わっていたら、また遊べる
-$('howOpen').onclick = () => { $('how').hidden = false; $('how').scrollTop = 0; $('howClose').focus({ preventScroll: true }); };
-const closeHow = () => { $('how').hidden = true; if (pc) $('howOpen').focus(); };
+$('again').onclick = () => afterAd(begin);
+$('redo').onclick = redo;
+function goHome() { letGo(); unpause(); $('veil').style.opacity = 0; audio.breathe(); leaveDaily(); showTitle(); }
+$('home').onclick = $('pauseHome').onclick = () => afterAd(goHome);
+$('resume').onclick = () => afterAd(unpause);
+document.addEventListener('visibilitychange', () => {
+  audio.sleep(document.hidden || ads.isShowing());
+  if (ads.native && document.hidden && !busy && mode !== 'face') pause();
+  if (!document.hidden && mode === 'title') paintDaily();
+}); // 日付が変わっていたら、また遊べる
+$('howOpen').onclick = () => { $('adSet').hidden = !ads.needsPrivacyOptions(); $('how').hidden = false; $('how').scrollTop = 0; $('howClose').focus({ preventScroll: true }); };
+const closeHow = () => afterAd(() => { $('how').hidden = true; if (pc) $('howOpen').focus(); });
+$('adSet').onclick = ads.showPrivacyOptions;
 $('howClose').onclick = closeHow;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('how').hidden) closeHow(); });
 const paintMute = () => { $('mute').classList.toggle('off', audio.isMuted()); $('mute').setAttribute('aria-pressed', String(audio.isMuted())); };
 $('mute').onclick = () => { audio.unlock(); audio.setMuted(!audio.isMuted()); paintMute(); };
 paintMute();
+if (ads.native) {
+  $('appInfo').hidden = false; $('version').textContent = window.APP_VERSION;
+  ads.plugins.App?.addListener('backButton', () => { // Androidの戻るボタン
+    if (busy) return;
+    if (!$('how').hidden) closeHow();
+    else if (paused) afterAd(unpause);
+    else if (mode === 'title' || mode === 'done') ads.plugins.App.exitApp();
+    else pause();
+  });
+}
 
 const quote = (s) => (getLang() === 'ja' || getLang() === 'zh-Hant' ? `「${s}」` : `“${s}”`);
 // 幅に合わせて折り返す
@@ -299,10 +351,21 @@ function picture() {
 // 今日の三本は、日付と3つの顔を並べて見せ合う
 const MARK = { smile: '😄', smirk: '😏', calm: '😌', blank: '😮', double: '🤪' };
 const dailyText = () => `${t('daily')} ${dayText(daily.n)} ${cuts.map((c) => MARK[c.face]).join('')} ${t('luck')} ${luck} ${quote(words())}`;
+// アプリでは、Androidの共有メニューを出す。絵はいったん端末の一時置き場に書く
+async function shareApp(text, file) {
+  const { Share, Filesystem } = ads.plugins;
+  let files;
+  try {
+    const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(file); });
+    files = [(await Filesystem.writeFile({ path: 'takekiri.jpg', data, directory: 'CACHE' })).uri];
+  } catch {}
+  try { await Share.share({ text, files }); } catch (e) { if (files && !/cancel/i.test(e?.message)) Share.share({ text }).catch(() => {}); }
+}
 $('share').onclick = async () => {
-  const text = `${mode === 'done' && daily ? dailyText() : mode === 'done' ? `${quote(words())} ${cuts.some((c) => c.face !== 'calm' && c.face !== 'blank') ? t('postDone', { n: luck }) : `${t('name')} ${t('luck')} ${luck}`}` : t(face === 'smile' || face === 'smirk' ? 'postSmile' : 'post')} #techgym`;
+  const text = `${mode === 'done' && daily ? dailyText() : mode === 'done' ? `${quote(words())} ${cuts.some((c) => c.face !== 'calm' && c.face !== 'blank') ? t('postDone', { n: luck }) : `${t('name')} ${t('luck')} ${luck}`}` : t(face === 'smile' || face === 'smirk' ? 'postSmile' : 'post')}${mode === 'done' && redone ? ` (${t('redid')})` : ''} #techgym`;
   let files;
   try { files = [new File([await picture()], 'takekiri.jpg', { type: 'image/jpeg' })]; } catch {}
+  if (ads.plugins.Share) { shareApp(`${text} ${GAME_URL}`, files?.[0]); return; }
   if (files && navigator.canShare?.({ files })) {
     try { await navigator.share({ text: `${text} ${GAME_URL}`, files }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -320,15 +383,15 @@ let last = 0, skip = false, lost = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   if (lost || !$('how').hidden) { last = now; return; } // 遊び方を開いている間は描かない
-  const busy = held || mode === 'sink' || mode === 'rise' || mode === 'cut' || mode === 'stow' || mode === 'gather' || mode === 'deliver' || ((mode === 'face' || mode === 'done') && clock < 2) || (swaying() && mode === 'ready');
+  const active = held || mode === 'sink' || mode === 'rise' || mode === 'cut' || mode === 'stow' || mode === 'gather' || mode === 'deliver' || ((mode === 'face' || mode === 'done') && clock < 2) || (swaying() && mode === 'ready');
   // 待っている間はスマホでは半分の回数だけ描く（電池と熱のため）
-  if (!busy && !pc && (skip = !skip)) return;
+  if (!active && !pc && (skip = !skip)) return;
   const raw = (now - last) / 1000, dt = Math.min(0.1, raw || 0);
   last = now;
-  step(dt);
+  if (!paused && !busy) step(dt);
   if (!held) stage.leaves(dt);
   stage.render();
-  if (busy) { const to = pace.note(raw); if (to !== null) stage.setLevel(to); }
+  if (active && !paused && !busy) { const to = pace.note(raw); if (to !== null) stage.setLevel(to); }
 }
 addEventListener('resize', () => { stage.resize(); if (mode === 'title') stage.aim(1, 1.22); else if (mode === 'face') stage.aim(1); else if (mode === 'ready' || mode === 'rise') stage.aim(0); else if (mode === 'done' || mode === 'deliver') stage.gather(1); });
 // 描く仕組みを端末に取り上げられたら、止めて待つ。戻らなければ開き直す（今日の三本は続きから始まる）
@@ -346,4 +409,4 @@ loaded = true;
 $('start').disabled = $('daily').disabled = false;
 paintText();
 audio.breathe();
-if (new URLSearchParams(location.search).has('debug')) window.game = { pace, step, setPlace, setGuest, state: () => ({ daily, place, guest: who(), order, lean, mode, face, bamboo, clock, cuts, luck, swing }), stage };
+if (new URLSearchParams(location.search).has('debug')) window.game = { pace, step, setPlace, setGuest, state: () => ({ daily, place, guest: who(), order, lean, mode, face, bamboo, clock, cuts, luck, swing }), stage }; // @web-only 動作確認用

@@ -194,4 +194,5 @@ export function setMuted(v) {
   try { localStorage.setItem('takekiri.mute', v ? '1' : '0'); } catch {}
   if (ctx) master.gain.setTargetAtTime(v ? 0 : 1, ctx.currentTime, 0.02);
 }
-document.addEventListener('visibilitychange', () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
+// 裏に回っている間と、広告の間は止める
+export function sleep(on) { if (ctx) (on ? ctx.suspend() : ctx.resume()).catch(() => {}); }

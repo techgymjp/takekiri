@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 起動画面。竹林の霧の色に、笑った竹を1本置く -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#c3d3a4" android:centerColor="#d3e0cd" android:endColor="#b9bd8c" />
+        </shape>
+    </item>
+    <item>
+        <bitmap android:gravity="center" android:src="@drawable/splash_bamboo" />
+    </item>
+</layer-list>

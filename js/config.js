@@ -43,3 +43,6 @@ export const FACE = { flat: 20, center: 0.5 };
 export const LUCK = { order: 70, height: 30, step: [0.6, 2.4], none: 5 }; // step は隣どうしの段差のちょうどよい幅
 
 export const VIEW = { fov: 30, height: 10.4, width: 4.7, eye: 0.9, look: 0.5, faceLift: 24, facePad: 1.5 };
+
+// 広告を見て斬り直す（アプリだけ）。limit は門松1つで使える回数、wait は顔を見せてから案内を出すまで、show は案内を出しておく長さ
+export const REDO = { limit: 1, wait: 2.2, show: 7 };
