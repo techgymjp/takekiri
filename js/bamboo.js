@@ -1,7 +1,8 @@
 // 竹・節・斬る面の計算。画面には触らない。y が上、竹の軸は x = z = 0、外側の半径は 1。
-import { BAMBOO, CUT, FACE } from './config.js';
+import { BAMBOO, CUT, FACE, LUCK } from './config.js';
 
 export const INNER = 1 - BAMBOO.wall;
+export const RIDGE = [0.05, 0.085, 0.028, 0.032, 0.02]; // 節のふくらみ：上の輪の高さと幅、皮の跡の高さと幅、すぐ上のくびれ
 const between = ([a, b], k) => a + (b - a) * k;
 
 export function makeBamboo(random = Math.random) {
@@ -22,7 +23,7 @@ export function outerRadius(nodes, y, x, z) {
   let r = 1;
   for (const n of nodes) {
     const h = y - (n.y + n.tx * x + n.tz * z);
-    r += 0.075 * Math.exp(-((h / 0.075) ** 2)) + 0.05 * Math.exp(-(((h + 0.2) / 0.05) ** 2)) - 0.025 * Math.exp(-(((h - 0.25) / 0.16) ** 2));
+    r += RIDGE[0] * Math.exp(-((h / RIDGE[1]) ** 2)) + RIDGE[2] * Math.exp(-(((h + 0.18) / RIDGE[3]) ** 2)) - RIDGE[4] * Math.exp(-(((h - 0.25) / 0.16) ** 2));
   }
   return r;
 }
@@ -69,3 +70,20 @@ export function faceOf(bamboo, p) {
   if (m.length > 1) return 'double';
   return Math.abs(m[0].at) < FACE.center ? 'smile' : 'smirk';
 }
+
+/* ---- 福 ---- */
+const clamp = (v) => Math.min(1, Math.max(0, v));
+// 1本の笑顔の良さ（0〜1）。節が真ん中あたりなら満点で、端ほど下がる。二重の口は大当たり
+export function smileOf(bamboo, p) {
+  const m = mouths(bamboo, p), deg = Math.atan(slope(p)) * 180 / Math.PI;
+  if (m.length > 1) return 1;
+  const tilt = clamp((deg - 12) / 13), mouth = m.length ? 1 - 0.6 * clamp((Math.abs(m[0].at) - 0.5) / 0.45) : 0.12;
+  return 0.12 + (mouth - 0.12) * tilt;
+}
+// 3本の高さのつり合い（0〜1）。高い順に並べ、段差がはっきりあればよい
+export function balanceOf(heights) {
+  const h = heights.slice().sort((a, b) => b - a), [lo, hi] = LUCK.step;
+  const step = (d) => (d < lo ? d / lo : clamp((LUCK.none - d) / (LUCK.none - hi)));
+  return (step(h[0] - h[1]) + step(h[1] - h[2])) / 2;
+}
+export const luckOf = (cuts) => Math.round(LUCK.smile * cuts.reduce((s, c) => s + c.smile, 0) / 3 + LUCK.height * balanceOf(cuts.map((c) => c.height)));

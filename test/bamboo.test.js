@@ -1,6 +1,7 @@
+import { swayAt, SWAY, STAGES } from '../js/stages.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeBamboo, cutPlane, planeHeight, crosses, faceOf, mouths, slope } from '../js/bamboo.js';
+import { makeBamboo, cutPlane, planeHeight, crosses, faceOf, mouths, slope, smileOf, balanceOf, luckOf } from '../js/bamboo.js';
 
 const eye = { x: 0, y: 0.9, z: 19 }, rad = Math.PI / 180;
 const nodes = [{ y: -3, tx: 0, tz: 0 }, { y: 1, tx: 0, tz: 0 }, { y: 4.4, tx: 0, tz: 0 }];
@@ -45,4 +46,22 @@ test('ふつうに斬れば、どの顔も出る', () => {
   }
   console.log(count);
   for (const f of ['smile', 'smirk', 'blank', 'calm', 'double']) assert.ok(count[f] > 30, f);
+});
+
+test('福は笑顔7割、高さ3割で、0〜100', () => {
+  const q = (deg, y) => smileOf({ nodes }, cutPlane(eye, ...stroke(deg, y)));
+  assert.equal(q(45, 1), 1);
+  assert.ok(q(45, 1.4) < 1 && q(45, 1.4) > q(45, 2.7));
+  assert.ok(q(5, 1) < 0.2);
+  assert.equal(balanceOf([1, 3, 2]), 1);
+  assert.equal(balanceOf([2, 2, 2]), 0);
+  const cuts = (s, h) => h.map((height) => ({ smile: s, height }));
+  assert.equal(luckOf(cuts(1, [1, 3, 2])), 100);
+  assert.equal(luckOf(cuts(1, [2, 2, 2])), 70);
+  assert.equal(luckOf(cuts(0, [1, 3, 2])), 30);
+});
+test('台風の揺れは、必ず止まる一瞬がある', () => {
+  for (let k = 0; k < 5; k++) for (let t = 0; t < SWAY.still - 0.01; t += 0.05) assert.equal(swayAt((k + 1) * SWAY.cycle - SWAY.still + t + 1e-6), 0);
+  let was = 0; for (let t = 0; t < 12; t += 1 / 60) { const v = swayAt(t); assert.ok(Math.abs(v) <= 1 && Math.abs(v - was) < 0.2); was = v; }
+  assert.equal(STAGES.length, 6);
 });

@@ -27,9 +27,12 @@ h1 { text-align: center; color: var(--ink); font-size: clamp(34px, 11.500vw, 64p
 h1 small { display: block; margin-top: 4px; font-size: .5em; font-weight: 700; }
 h1 small:empty { display: none; }
 .buttons { display: grid; gap: 10px; width: min(100%, 320px); }
-#lang { text-align: center; text-align-last: center; background: rgba(255, 251, 233, .82); font-weight: 500; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+#lang, #stage { width: 100%; padding-inline: 6px; text-align: center; text-align-last: center; background: rgba(255, 251, 233, .86); font-weight: 500; text-overflow: ellipsis; }
 #warn { padding: 5px 10px; border-radius: 10px; background: rgba(29, 51, 32, .72); color: #fff; font-size: 13px; line-height: 1.4; text-align: center; text-wrap: balance; word-break: auto-phrase; }
 
+#count { position: fixed; top: calc(var(--top) + 23px); left: 50%; transform: translateX(-50%); direction: ltr; color: #fff; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(20, 40, 22, .95), 0 0 10px rgba(20, 40, 22, .8); pointer-events: none; }
+#shade { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 55%, rgba(14, 20, 6, .42)); }
 #hint { position: fixed; left: 20px; right: 20px; bottom: calc(var(--bottom) + 6vh); pointer-events: none; text-align: center; color: #fff;
   font-size: 19px; font-weight: 700; line-height: 1.4; text-wrap: balance; word-break: auto-phrase; text-shadow: 0 1px 3px rgba(20, 40, 22, .95), 0 0 12px rgba(20, 40, 22, .9); }
 #line, #flash { position: fixed; left: 0; top: 0; transform-origin: 0 50%; pointer-events: none; }
@@ -41,6 +44,10 @@ h1 small:empty { display: none; }
 #result { position: fixed; left: 50%; bottom: calc(var(--bottom) + 22px); transform: translateX(-50%); width: min(calc(100% - 40px), 420px);
   display: grid; grid-template-columns: 3fr 2fr; gap: 12px; align-items: stretch; animation: rise .25s ease-out; }
 #result button { min-height: 58px; padding-inline: 8px; }
+#result.done { grid-template-columns: 1fr 1fr; padding: 10px 14px 14px; border-radius: 22px; background: rgba(255, 251, 233, .94); }
+.done #luck, .done #next { grid-column: 1 / -1; } .done button:not(.main) { background: #e9e2c4; min-height: 48px; }
+#luck { display: flex; justify-content: center; align-items: baseline; gap: 12px; font-size: 22px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; } #luck span { min-width: 0; }
+#luck b { min-width: 2ch; font-size: 52px; line-height: 1; color: var(--red); font-variant-numeric: tabular-nums; }
 @keyframes rise { from { opacity: 0; } }
 
 #how { position: fixed; inset: 0; z-index: 2; background: var(--paper); overflow-y: auto; -webkit-overflow-scrolling: touch; }
