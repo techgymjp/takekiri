@@ -32,6 +32,14 @@ h1 small:empty { display: none; }
 #warn { padding: 5px 10px; border-radius: 10px; background: rgba(29, 51, 32, .72); color: #fff; font-size: 13px; line-height: 1.4; text-align: center; text-wrap: balance; word-break: auto-phrase; }
 
 #count { position: fixed; top: calc(var(--top) + 23px); left: 50%; transform: translateX(-50%); direction: ltr; color: #fff; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(20, 40, 22, .95), 0 0 10px rgba(20, 40, 22, .8); pointer-events: none; }
+#order { position: fixed; top: calc(var(--top) + 74px); left: 50%; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 28px), 440px); }
+#order, #says { display: flex; align-items: center; gap: 10px; font-weight: 700; line-height: 1.35; text-wrap: balance; word-break: auto-phrase; }
+#order { padding: 6px 16px 6px 7px; border-radius: 30px; background: rgba(255, 251, 233, .93); font-size: 16px; pointer-events: none; animation: rise .3s ease-out; }
+[dir=rtl] #order { padding: 6px 7px 6px 16px; }
+#order span, #says span { min-width: 0; overflow-wrap: anywhere; }
+#order img { width: 46px; height: 46px; flex: none; } #says img { width: 54px; height: 54px; flex: none; }
+.done #says { grid-column: 1 / -1; font-size: 17px; text-align: start; }
+#veil { position: fixed; inset: 0; background: #f1efdc; opacity: 0; pointer-events: none; }
 #shade { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 75% at 50% 45%, transparent 55%, rgba(14, 20, 6, .42)); }
 #hint { position: fixed; left: 20px; right: 20px; bottom: calc(var(--bottom) + 6vh); pointer-events: none; text-align: center; color: #fff;
   font-size: 19px; font-weight: 700; line-height: 1.4; text-wrap: balance; word-break: auto-phrase; text-shadow: 0 1px 3px rgba(20, 40, 22, .95), 0 0 12px rgba(20, 40, 22, .9); }

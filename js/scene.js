@@ -1,7 +1,8 @@
 // 見た目。竹の切り口は絵を使わず、筒・節・斬った面の位置から1点ずつ計算して塗る。
 import * as T from '../vendor/three.slim.js';
 import { BAMBOO, VIEW, TIME } from './config.js';
-import { MAX, VERT, SKIN, INSIDE, CAP, POLE_V, POLE_F, GROUND_V, GROUND_F, SPRAY_V, SPRAY_F, BACK_F, SHOW_V, SHOW_F, FX_V, FX_F, STRAW_F } from './shaders.js';
+import { HOUSE, paintHouse } from './houses.js';
+import { MAX, VERT, SKIN, INSIDE, CAP, POLE_V, POLE_F, GROUND_V, GROUND_F, SPRAY_V, SPRAY_F, BACK_F, SHOW_V, SHOW_F, FX_V, FX_F, STRAW_F, HOUSE_F } from './shaders.js';
 import { INNER, outerRadius, nodeHeight, planeHeight, slope } from './bamboo.js';
 
 const ease = (k) => k * k * (3 - 2 * k), out = (k) => 1 - (1 - k) ** 3;
@@ -140,11 +141,23 @@ export function createStage(canvas, light) {
       }
     }
   }, true) };
-  const uFoot = { value: 1.35 };
-  const ground = new T.Mesh(new T.PlaneGeometry(90, 60), new T.ShaderMaterial({ vertexShader: GROUND_V, fragmentShader: GROUND_F, uniforms: { ...world, uLitter, uFoot } }));
+  const uFoot = { value: 1.35 }, uStone = { value: 0 };
+  const ground = new T.Mesh(new T.PlaneGeometry(90, 90), new T.ShaderMaterial({ vertexShader: GROUND_V, fragmentShader: GROUND_F, uniforms: { ...world, uLitter, uFoot, uStone } }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, BAMBOO.bottom, -12);
+  ground.position.set(0, BAMBOO.bottom, 3);
   far.add(ground);
+
+  // 客の玄関。絵は、その客が初めて来たときに描く
+  const doors = {}, uHouse = { value: uTex.value };
+  const wall = new T.Mesh(new T.PlaneGeometry(90, 40), new T.ShaderMaterial({ vertexShader: GROUND_V, fragmentShader: HOUSE_F, uniforms: { ...world, uHouse } }));
+  wall.position.set(0, BAMBOO.bottom + 20, HOUSE.z); wall.visible = false;
+  far.add(wall);
+  function readyHouse(id) { if (!doors[id]) { doors[id] = paint(light ? 768 : 1024, light ? 768 : 1024, (c) => paintHouse(c, id, rand(id.length * 977 + id.charCodeAt(0)))); doors[id].generateMipmaps = false; doors[id].minFilter = T.LinearFilter; gl.initTexture(doors[id]); } }
+  function house(id) {
+    const on = !!id; if (on) { readyHouse(id); uHouse.value = doors[id]; }
+    uStone.value = +on; wall.visible = on; back.visible = poles.visible = crown.visible = !on;
+    resize();
+  }
 
   // 舞い落ちる葉。指が触れている間は止まる
   const fallers = light ? 9 : 16;
@@ -158,7 +171,6 @@ export function createStage(canvas, light) {
   const bits = 16, chips = new T.InstancedMesh(new T.PlaneGeometry(0.13, 0.016), new T.MeshBasicMaterial({ color: '#eadfb4', side: T.DoubleSide }), bits);
   chips.frustumCulled = false; chips.visible = false;
   const toss = Array.from({ length: bits }, () => ({ at: rnd() * 2 - 1, x: (rnd() - 0.35) * 3.4, y: 0.6 + rnd() * 2.6, z: 0.5 + rnd() * 1.8, w: rnd() * 9 }));
-  scene.add(chips);
 
   // 竹林はぼけているので、粗く別の絵に描いておき、動いたときと数コマに1回だけ描き直す
   const plate = new T.WebGLRenderTarget(4, 4, { depthBuffer: true });
@@ -217,18 +229,22 @@ export function createStage(canvas, light) {
   // swing は地面を支点に揺れ、whole は高さを動かす
   const swing = new T.Group(), whole = new T.Group(), upper = new T.Group();
   swing.position.y = BAMBOO.bottom; whole.position.y = -BAMBOO.bottom;
-  swing.add(whole); whole.add(upper); scene.add(swing);
+  swing.add(whole); whole.add(upper, chips); scene.add(swing);
   const skinB = new T.Mesh(empty(), mat(SKIN, stumps[0], { uSide: { value: -1 } })), capB = new T.Mesh(empty(), mat(CAP, stumps[0], { uHole: { value: 1 } }, capOpt));
   capB.renderOrder = 5; skinB.frustumCulled = capB.frustumCulled = false;
   upper.add(skinB, capB);
-  let cur = stumps[0], way = 1;
+  let cur = stumps[0], way = 1, size = 1;
+  const worldY = (st, y) => BAMBOO.bottom + (y - BAMBOO.bottom) * st.size;
+  // 傾けても、竹の真ん中あたりが画面の中央に残るよう、根元をずらす
+  function lean(a) { swing.rotation.z = a; swing.position.x = Math.sin(a) * 5.2; }
 
   const RIBS = [-0.36, -0.27, -0.23, -0.2, -0.18, -0.16, -0.13, -0.09, -0.05, -0.02, 0.02, 0.05, 0.09, 0.14, 0.22, 0.34, 0.5];
   // slot 番目の竹を立てる
   function plant(bamboo, slot = 0) {
     cur = stumps[slot]; cur.bamboo = bamboo; cur.plane = null;
     whole.add(cur.group);
-    cur.group.visible = true; cur.group.position.set(0, 0, 0); cur.group.rotation.set(0, 0, 0);
+    size = bamboo.size || 1; swing.scale.setScalar(size); lean(0);
+    cur.group.visible = true; cur.group.position.set(0, 0, 0); cur.group.rotation.set(0, 0, 0); cur.group.scale.setScalar(1); cur.size = size;
     for (const m of [skinB, capB]) { m.material.uniforms.uCut.value = cur.cut; m.material.uniforms.uNodes.value = cur.nodes; }
     cur.nodes.forEach((v, i) => { const n = bamboo.nodes[i]; if (n) v.set(n.y, n.tx, n.tz, 0); else v.set(-99, 0, 0, 0); });
     // 節の傾きに合わせて、輪の列も傾ける
@@ -354,22 +370,26 @@ export function createStage(canvas, light) {
   const SLOT = [[-2.15, -2.3], [2.15, -2.3]];             // 斬り終えた竹の置き場所
   const BUNDLE = [[0, -1.2], [-1.03, 0.52], [1.03, 0.52]]; // 高い順。真ん中の奥、左、右
   let plan = null;
+  // 揺れや太さの入れ物から出して、同じ見た目のまま場面へ置く
+  function free(st) { if (st.group.parent === scene) return; const { x, z } = st.group.position; scene.add(st.group); st.group.scale.setScalar(st.size); st.group.position.set(x * st.size, BAMBOO.bottom * (1 - st.size), z * st.size); }
   function prepareGather() {
-    const order = stumps.slice().sort((a, b) => b.faceY - a.faceY), floor = BAMBOO.bottom + TALL + 1.1;
-    const lift = Math.max(0, floor - Math.min(...order.map((s) => s.low)));
-    plan = { lift, items: order.map((s, i) => ({ s, from: s.group.position.clone(), turn: s.group.rotation.y, to: BUNDLE[i] })), top: Math.max(...order.map((s) => 2 * s.faceY - s.low)) + lift };
-    for (const s of stumps) scene.add(s.group);
+    stumps.forEach(free); lean(0);
+    const order = stumps.slice().sort((a, b) => worldY(b, b.faceY) - worldY(a, a.faceY)), floor = BAMBOO.bottom + TALL + 1.1;
+    const lift = Math.max(0, floor - Math.min(...order.map((s) => worldY(s, s.low))));
+    const wide = 1 + (Math.max(...order.map((s) => s.size)) - 1) * 0.72;
+    plan = { lift, items: order.map((s, i) => ({ s, from: s.group.position.clone(), turn: s.group.rotation.y, to: BUNDLE[i].map((v) => v * wide) })), top: Math.max(...order.map((s) => worldY(s, 2 * s.faceY - s.low))) + lift };
+    base.scale.set(wide, 1, wide);
     plan.eye = camera.position.clone(); plan.look = look.clone();
   }
   function gather(k) {
     const q = ease(clamp(k / 0.62)), b = out(clamp((k - 0.45) / 0.4));
-    for (const it of plan.items) it.s.group.position.set(it.from.x + (it.to[0] - it.from.x) * q, plan.lift * q + Math.sin(q * Math.PI) * 0.5, it.from.z + (it.to[1] - it.from.z) * q);
+    for (const it of plan.items) it.s.group.position.set(it.from.x + (it.to[0] - it.from.x) * q, it.from.y + plan.lift * q + Math.sin(q * Math.PI) * 0.5, it.from.z + (it.to[1] - it.from.z) * q);
     uFoot.value = 1.35 + 2.0 * b;
     base.visible = b > 0.02; straw.visible = b > 0.55; pine.visible = b > 0.75; base.position.y = BAMBOO.bottom - (1 - b) * 4.6; pine.scale.setScalar(0.35 + 0.65 * ease(clamp((k - 0.72) / 0.28)));
     const high = plan.top - BAMBOO.bottom + 0.8, mid = BAMBOO.bottom + high / 2, e = 0.24;
-    const room = aspect < 0.8 ? 0.56 : 0.66, dist = Math.max(high / 2 / tan / room, 3.5 / tan / aspect);
+    const room = aspect < 0.8 ? 0.53 : 0.6, dist = Math.max(high / 2 / tan / room, 3.5 / tan / aspect);
     eye2.set(0, mid + Math.sin(e) * dist, Math.cos(e) * dist); look2.set(0, mid, 0);
-    const drop = (aspect < 0.8 ? 0.155 : 0.13) * 2 * tan * dist; eye2.y -= drop; look2.y -= drop;
+    const drop = (aspect < 0.8 ? 0.17 : 0.16) * 2 * tan * dist; eye2.y -= drop; look2.y -= drop;
     const c = ease(clamp(k)); eye.lerpVectors(plan.eye, eye2, c); look.lerpVectors(plan.look, look2, c);
     put();
   }
@@ -389,8 +409,9 @@ export function createStage(canvas, light) {
       const e = VIEW.faceLift * Math.PI / 180, th = Math.atan(slope(cur.plane));
       const tall = Math.max(1.2, 2 / Math.cos(th) * Math.sin(th + e));
       const dist = Math.max((tall + 0.9) / 2 / tan / 0.62, (2 + VIEW.facePad) / 2 / tan / aspect) * zoom;
-      eye2.set(0, cur.faceY + Math.sin(e) * dist, Math.cos(e) * dist);
-      look2.set(0, cur.faceY, 0);
+      const fy = worldY(cur, cur.faceY);
+      eye2.set(0, fy + Math.sin(e) * dist, Math.cos(e) * dist);
+      look2.set(0, fy, 0);
       const drop = 0.075 * 2 * tan * dist; // 顔を画面の少し上に置く
       eye2.y -= drop; look2.y -= drop;
       eye.lerp(eye2, close); look.lerp(look2, close);
@@ -402,24 +423,25 @@ export function createStage(canvas, light) {
     const w = innerWidth, h = innerHeight;
     aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
     gl.setPixelRatio(ratio); gl.setSize(w, h, false);
-    const q = Math.min(1, ratio * (light ? 0.42 : 0.6)); plate.setSize(Math.round(w * q), Math.round(h * q)); seen.x = 1e9;
+    const q = Math.min(1, ratio * (wall.visible ? 0.85 : light ? 0.42 : 0.6)); plate.setSize(Math.round(w * q), Math.round(h * q)); seen.x = 1e9;
   }
   resize();
 
   const ray = new T.Vector3();
   // 揺れている竹から見た位置に直す
   const local = (p) => {
-    const a = -swing.rotation.z, c = Math.cos(a), s = Math.sin(a), y = p.y - BAMBOO.bottom;
-    return { x: p.x * c - y * s, y: p.x * s + y * c + BAMBOO.bottom, z: p.z };
+    const a = -swing.rotation.z, c = Math.cos(a), s = Math.sin(a), x = p.x - swing.position.x, y = p.y - BAMBOO.bottom;
+    return { x: (x * c - y * s) / size, y: (x * s + y * c) / size + BAMBOO.bottom, z: p.z / size };
   };
   return {
-    plant, slice, pose, resize, camera, aim, setStage, prepareGather, gather,
+    plant, slice, pose, resize, camera, aim, setStage, house, readyHouse,
+    height: () => worldY(cur, cur.faceY), prepareGather, gather,
     turn(k) { cur.group.rotation.y = cur.turnTo * ease(clamp(k)); },
     raise(y) { whole.position.y = y - BAMBOO.bottom; },
-    sway(a) { swing.rotation.z = a; },
+    sway: lean,
     // 斬り終えた竹を、横の置き場所へ
-    stow(slot, k) { const q = ease(clamp(k)); cur.group.position.set(SLOT[slot][0] * q, 0, SLOT[slot][1] * q); if (k >= 1) scene.add(cur.group); },
-    clear() { for (const s of stumps) s.group.visible = false; base.visible = false; uFoot.value = 1.35; upper.visible = chips.visible = false; swing.rotation.z = 0; },
+    stow(slot, k) { const q = ease(clamp(k)); cur.group.position.set(SLOT[slot][0] * q / size, 0, SLOT[slot][1] * q / size); if (k >= 1) free(cur); },
+    clear() { for (const s of stumps) s.group.visible = false; base.visible = false; uFoot.value = 1.35; upper.visible = chips.visible = false; lean(0); if (wall.visible) house(null); },
     // 画面の点を、竹の軸を通る正面の面へ
     toWorld(px, py) {
       ray.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2, 0.5).unproject(camera).sub(camera.position);
@@ -445,9 +467,11 @@ export function createStage(canvas, light) {
     lighter() { if (ratio <= 1) return false; ratio = Math.max(1, ratio - 0.25); resize(); return true; },
     // 最初の一太刀で止まらないよう、全部の部品を先に一度描いておく
     warm() {
+      wall.visible = true;
       const was = [upper, chips, base, fx].map((m) => m.visible);
       upper.visible = chips.visible = base.visible = fx.visible = true;
       gl.compile(scene, camera); paintFar(); gl.render(scene, camera);
+      gl.compile(far, camera); wall.visible = false; seen.x = 1e9;
       [upper, chips, base, fx].forEach((m, i) => { m.visible = was[i]; });
     },
   };

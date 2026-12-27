@@ -4,11 +4,19 @@ export const BAMBOO = {
   nodeThick: 0.13,     // 節の板の厚み。厚いほど口のふちが太い
   nodeCup: 0.42,       // 節の板の中央のへこみ。深いほど口の曲がりが強い
   nodeTilt: [0.04, 0.22], // 節の傾き。大きいほど左右で違う口になる
-  gap: [2.8, 4.8],     // 節の間隔
   thickness: 1,        // 竹の太さ。1.2 なら、立っている竹が画面で1.2倍太く見える
   firstNode: [-3.3, -1.5], // いちばん下の節の高さ
   bottom: -4.6,        // 地面
   top: 10,
+};
+
+// 竹の種類。gap は節の間隔、lean は傾き（ラジアン）、size は太さ、sway は揺れの大きさ
+export const KINDS = {
+  straight: { gap: [3.6, 5.0] },
+  knotty: { gap: [2.1, 2.8] },
+  lean: { gap: [2.9, 4.6], lean: [0.16, 0.27] },
+  thick: { gap: [3.2, 4.6], size: 1.28 },
+  windy: { gap: [2.8, 4.4], sway: 0.12 },
 };
 
 export const TIME = {
@@ -19,6 +27,7 @@ export const TIME = {
   sink: 0.16,   // 斬った竹が下がる
   rise: 0.42,   // 次の竹が立つ
   stow: 0.55,   // 斬った竹が横へ退く
+  deliver: 0.9, // 客の玄関へ場面が変わる
   gather: 1.9,  // 3本が集まって門松になる
 };
 
@@ -30,7 +39,7 @@ export const CUT = {
 // 切り口の分け方。共有の文とテストに使う。見た目には使わない
 export const FACE = { flat: 20, center: 0.5 };
 
-// 福（0〜100）。笑顔が7割、高さのつり合いが3割
-export const LUCK = { smile: 70, height: 30, step: [0.6, 2.4], none: 5 }; // step は隣どうしの段差のちょうどよい幅
+// 福（0〜100）。注文どおりかが7割、高さのつり合いが3割
+export const LUCK = { order: 70, height: 30, step: [0.6, 2.4], none: 5 }; // step は隣どうしの段差のちょうどよい幅
 
 export const VIEW = { fov: 30, height: 10.4, width: 4.7, eye: 0.9, look: 0.5, faceLift: 24, facePad: 1.5 };

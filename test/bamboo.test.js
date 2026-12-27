@@ -1,4 +1,6 @@
 import { swayAt, SWAY, STAGES } from '../js/stages.js';
+import { KINDS } from '../js/config.js';
+import { GUESTS, pleased, HAPPY } from '../js/guests.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBamboo, cutPlane, planeHeight, crosses, faceOf, mouths, slope, smileOf, balanceOf, luckOf } from '../js/bamboo.js';
@@ -38,9 +40,9 @@ test('空振りの見分け', () => {
 });
 test('ふつうに斬れば、どの顔も出る', () => {
   let s = 5; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const count = {};
+  const count = {}, kinds = Object.keys(KINDS);
   for (let i = 0; i < 4000; i++) {
-    const b = makeBamboo(rnd), p = cutPlane(eye, ...stroke((rnd() * 2 - 1) * 70, -1.5 + rnd() * 4.5)), f = faceOf(b, p);
+    const b = makeBamboo(kinds[i % 5], rnd), p = cutPlane(eye, ...stroke((rnd() * 2 - 1) * 70, -1.5 + rnd() * 4.5)), f = faceOf(b, p);
     assert.ok(Number.isFinite(slope(p)) && mouths(b, p).length < 4);
     count[f] = (count[f] || 0) + 1;
   }
@@ -48,20 +50,33 @@ test('ふつうに斬れば、どの顔も出る', () => {
   for (const f of ['smile', 'smirk', 'blank', 'calm', 'double']) assert.ok(count[f] > 30, f);
 });
 
-test('福は笑顔7割、高さ3割で、0〜100', () => {
+test('福は注文7割、高さ3割で、0〜100', () => {
   const q = (deg, y) => smileOf({ nodes }, cutPlane(eye, ...stroke(deg, y)));
   assert.equal(q(45, 1), 1);
   assert.ok(q(45, 1.4) < 1 && q(45, 1.4) > q(45, 2.7));
   assert.ok(q(5, 1) < 0.2);
   assert.equal(balanceOf([1, 3, 2]), 1);
   assert.equal(balanceOf([2, 2, 2]), 0);
-  const cuts = (s, h) => h.map((height) => ({ smile: s, height }));
-  assert.equal(luckOf(cuts(1, [1, 3, 2])), 100);
-  assert.equal(luckOf(cuts(1, [2, 2, 2])), 70);
-  assert.equal(luckOf(cuts(0, [1, 3, 2])), 30);
+  const h = (...v) => v.map((height) => ({ height }));
+  assert.equal(luckOf(1, h(1, 3, 2)), 100);
+  assert.equal(luckOf(1, h(2, 2, 2)), 70);
+  assert.equal(luckOf(0, h(1, 3, 2)), 30);
 });
 test('台風の揺れは、必ず止まる一瞬がある', () => {
   for (let k = 0; k < 5; k++) for (let t = 0; t < SWAY.still - 0.01; t += 0.05) assert.equal(swayAt((k + 1) * SWAY.cycle - SWAY.still + t + 1e-6), 0);
   let was = 0; for (let t = 0; t < 12; t += 1 / 60) { const v = swayAt(t); assert.ok(Math.abs(v) <= 1 && Math.abs(v - was) < 0.2); was = v; }
   assert.equal(STAGES.length, 6);
+});
+
+test('客ごとに正解が違う', () => {
+  const b = { nodes }, c = (deg, y) => { const p = cutPlane(eye, ...stroke(deg, y)), m = mouths(b, p); return { face: faceOf(b, p), smile: smileOf(b, p), deg: Math.atan(slope(p)) / rad, at: m.length ? Math.max(...m.map((x) => x.at)) : null }; };
+  const smile = c(45, 1), blank = c(45, 2.7), flat = c(2, 2.7), smirk = c(45, 1.4), wide = c(45, 0.3), same = (x) => [x, x, x];
+  const ok = (id, cuts) => pleased(id, cuts) >= HAPPY;
+  assert.ok(ok('granny', same(smile)) && pleased('granny', same(blank)) > 0.45);
+  assert.ok(ok('soba', same(blank)) && !ok('soba', [smile, smile, blank]));
+  assert.ok(ok('monk', same(flat)) && !ok('monk', same(smile)));
+  assert.ok(ok('kid', same(wide)) && ok('kid', same(smirk)) && !ok('kid', same(smile)));
+  assert.ok(ok('oni', same(blank)) && pleased('oni', same(smile)) === 0);
+  for (const g of GUESTS) { assert.equal(g.kinds.length, 3); for (const k of g.kinds) assert.ok(KINDS[k]); }
+  assert.equal(new Set(GUESTS.flatMap((g) => g.kinds)).size, 5);
 });

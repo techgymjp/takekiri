@@ -1,17 +1,18 @@
 // 竹・節・斬る面の計算。画面には触らない。y が上、竹の軸は x = z = 0、外側の半径は 1。
-import { BAMBOO, CUT, FACE, LUCK } from './config.js';
+import { BAMBOO, KINDS, CUT, FACE, LUCK } from './config.js';
 
 export const INNER = 1 - BAMBOO.wall;
 export const RIDGE = [0.05, 0.085, 0.028, 0.032, 0.02]; // 節のふくらみ：上の輪の高さと幅、皮の跡の高さと幅、すぐ上のくびれ
 const between = ([a, b], k) => a + (b - a) * k;
 
-export function makeBamboo(random = Math.random) {
-  const nodes = [];
-  for (let y = between(BAMBOO.firstNode, random()); y < BAMBOO.top - 1; y += between(BAMBOO.gap, random())) {
+export function makeBamboo(kind = 'straight', random = Math.random) {
+  const nodes = [], k = KINDS[kind];
+  for (let y = between(BAMBOO.firstNode, random()); y < BAMBOO.top - 1; y += between(k.gap, random())) {
     const way = random() * Math.PI * 2, tilt = between(BAMBOO.nodeTilt, random());
     nodes.push({ y, tx: Math.cos(way) * tilt, tz: Math.sin(way) * tilt });
   }
-  return { nodes };
+  const lean = k.lean ? between(k.lean, random()) * (random() < 0.5 ? -1 : 1) : 0;
+  return { nodes, kind, lean, size: k.size || 1, sway: k.sway || 0 };
 }
 
 // 節の板の高さ。ふちは外から見える節の輪と同じ高さで、中央が少し低い皿の形
@@ -86,4 +87,4 @@ export function balanceOf(heights) {
   const step = (d) => (d < lo ? d / lo : clamp((LUCK.none - d) / (LUCK.none - hi)));
   return (step(h[0] - h[1]) + step(h[1] - h[2])) / 2;
 }
-export const luckOf = (cuts) => Math.round(LUCK.smile * cuts.reduce((s, c) => s + c.smile, 0) / 3 + LUCK.height * balanceOf(cuts.map((c) => c.height)));
+export const luckOf = (order, cuts) => Math.round(LUCK.order * order + LUCK.height * balanceOf(cuts.map((c) => c.height)));

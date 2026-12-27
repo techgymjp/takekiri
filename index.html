@@ -20,6 +20,9 @@
 <link rel="modulepreload" href="js/scene.js">
 <link rel="modulepreload" href="js/shaders.js">
 <link rel="modulepreload" href="js/stages.js">
+<link rel="modulepreload" href="js/guests.js">
+<link rel="modulepreload" href="js/houses.js">
+<link rel="modulepreload" href="js/lines.js">
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/i18n.js">
@@ -43,8 +46,11 @@
 <button id="mute" class="round" data-label="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 
 <p id="count" hidden></p>
+<p id="order" hidden><img id="orderFace" alt=""><span id="orderText"></span></p>
+<i id="veil"></i>
 
 <section id="result" hidden>
+  <p id="says" hidden><img id="saysFace" alt=""><span id="saysText"></span></p>
   <p id="luck" hidden><span data-t="luck"></span><b id="luckNum">0</b></p>
   <button id="next" class="main" data-t="next"></button>
   <button id="share" data-t="share"></button>
@@ -60,6 +66,8 @@
     <p data-t="howFace"></p>
     <p data-t="howMiss"></p>
     <p data-t="howThree"></p>
+    <p data-t="howOrder"></p>
+    <p data-t="howKinds"></p>
     <p data-t="howLuck"></p>
     <button id="howClose" class="main" data-t="close"></button>
   </div>

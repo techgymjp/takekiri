@@ -2,7 +2,7 @@
 import { BAMBOO } from './config.js';
 import { INNER, RIDGE } from './bamboo.js';
 
-export const MAX = 6;
+export const MAX = 8;
 const f = (v) => v.toFixed(5);
 
 // 朝の光。左手前の上から日が差し、竹林の奥が明るい
@@ -171,13 +171,17 @@ export const POLE_F = `precision highp float; ${LIGHT} varying vec2 vS; varying 
   }`;
 
 export const GROUND_V = `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-export const GROUND_F = `precision highp float; ${LIGHT} uniform sampler2D uLitter; uniform float uFoot; uniform float uBlur; varying vec3 vW;
+export const GROUND_F = `precision highp float; ${LIGHT} uniform sampler2D uLitter; uniform float uFoot, uStone; uniform float uBlur; varying vec3 vW;
   void main(){
     float off=abs(vW.z)*uBlur; vec2 p=vW.xz;
     vec3 col=texture2D(uLitter, p*0.115, log2(1.0+off*26.0)).rgb;
     col=mix(col, texture2D(uLitter, p.yx*0.071+0.4, 1.0+log2(1.0+off*26.0)).rgb, 0.35);
     float wide=texture2D(uTex, p*0.025).g; col*=0.72+0.56*wide;
     col=mix(col, vec3(0.20,0.27,0.09), smoothstep(0.52,0.76,texture2D(uTex,p*0.04+0.6).g)*0.45);
+    if(uStone>0.5){ // 玄関先の石畳
+      vec2 g=p/vec2(3.4,2.3); g.x+=0.5*mod(floor(g.y),2.0); vec2 id=floor(g), q=abs(fract(g)-0.5); float n=fract(sin(dot(id,vec2(12.9,78.2)))*43758.5);
+      vec3 st=mix(vec3(0.47,0.46,0.42),vec3(0.66,0.64,0.57),n)*(0.72+0.45*texture2D(uTex,p*0.16+n).g+0.12*texture2D(uTex,p*0.9).g);
+      float gap=smoothstep(0.468,0.488,max(q.x,q.y+0.004)); col=mix(st, vec3(0.17,0.18,0.09)*(0.6+wide), gap*0.9); }
     float sun=dapple(vec3(p.x*1.3,p.y*1.6,0.0));
     col*=vec3(0.58,0.60,0.54)*uAmb*(1.0-0.32*uWet)+vec3(0.95,0.80,0.52)*uSunC*sun;
     vec3 white=vec3(0.80,0.85,0.92)*(0.80+0.32*texture2D(uTex,p*0.06).g+0.10*texture2D(uTex,p*0.5).g);
@@ -232,4 +236,17 @@ export const STRAW_F = `${HEAD} uniform float uRope;
     float sun=dapple(vW); vec3 c=col*(vec3(0.52,0.53,0.48)*uAmb*(0.7+0.3*n.y)+vec3(1.15,1.0,0.74)*uSunC*max(0.0,dot(n,SUN))*(0.35+0.65*sun))*(1.0-0.2*uWet);
     c=mix(c,vec3(0.86,0.90,0.96),uSnow*smoothstep(0.45,0.8,n.y+(texture2D(uTex,vP.xz*0.3).g-0.5)));
     c*=0.68+0.32*smoothstep(0.0,1.2,vW.y+${f(-BAMBOO.bottom)});
+    gl_FragColor=vec4(grade(c),1.0); }`;
+
+// 客の玄関。横長の画面では、左端の無地の壁を折り返して続ける
+export const HOUSE_F = `precision highp float; ${LIGHT} uniform sampler2D uHouse; varying vec3 vW;
+  void main(){ float u=vW.x/22.0+0.5, k=0.13; vec2 uv=vec2(u, (vW.y+${f(-BAMBOO.bottom)})/22.0);
+    if(u<0.0) uv.x=k*abs(mod(-u/k+1.0,2.0)-1.0); else if(u>1.0) uv.x=k*abs(mod((u-1.0)/k+1.0,2.0)-1.0);
+    if(uv.y>0.995) uv.y=0.995;
+    vec3 c=texture2D(uHouse,uv).rgb; float sun=dapple(vW*1.2)*smoothstep(8.6,6.4,vW.y+vW.x*0.12);
+    float paper=smoothstep(0.62,0.95,c.r)*smoothstep(0.5,0.9,c.g);
+    vec3 l=vec3(0.60,0.61,0.57)*uAmb*(1.0-0.2*uWet)+vec3(0.62,0.54,0.40)*uSunC*sun+vec3(0.36,0.27,0.12)*paper;
+    c*=l; float low=vW.y+${f(-BAMBOO.bottom)}; c*=0.72+0.28*smoothstep(0.0,2.2,low);
+    c=mix(c, vec3(0.86,0.90,0.96), uSnow*smoothstep(0.9,0.2,low+(texture2D(uTex,vW.xy*0.12).g-0.5)*1.4)*0.95);
+    c*=1.0-0.42*exp(-pow((vW.x-1.0)/2.6,2.0)-pow(max(0.0,low-2.0)/5.5,2.0));
     gl_FragColor=vec4(grade(c),1.0); }`;
