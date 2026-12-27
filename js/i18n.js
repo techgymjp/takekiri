@@ -1,0 +1,150 @@
+// 20言語の文言。配列の先頭は言語の名前、続きは KEYS の順。
+const KEYS = ['name', 'sub', 'start', 'loading', 'how', 'close', 'language', 'sound', 'home', 'next', 'share', 'copied',
+  'warn', 'hint', 'howTouch', 'howPc', 'howLine', 'howFace', 'howMiss', 'postSmile', 'post'];
+
+const T = {
+  ja: ['日本語', '竹斬り門松', '', 'はじめる', '読み込み中', '遊び方', '閉じる', '言語', '音', 'タイトルへ', '次の竹', 'シェア', 'コピーしました',
+    '遊びのための表現です。実際の刃物でまねをしないでください。', '竹を横切って、一筆でなぞろう',
+    '指で竹を横切るようになぞり、離すと斬れます。', 'マウスのボタンを押したまま竹を横切り、離すと斬れます。',
+    'なぞり始めと終わりを結ぶ、まっすぐな線で切れます。',
+    '斜めの切り口が節（竹の輪）にかかると、竹が笑います。真ん中にかかるほど、よく笑います。',
+    '空振りしても大丈夫。すぐに斬り直せます。', '竹を斬ったら、笑った！', '竹を斬ったら、こんな顔になった！'],
+  en: ['English', 'Bamboo Cutting', 'Katana Slice', 'Start', 'Loading', 'How to play', 'Close', 'Language', 'Sound', 'Title screen', 'Next bamboo', 'Share', 'Copied',
+    'This is only a game. Do not try this with real blades.', 'Draw one stroke across the bamboo',
+    'Swipe across the bamboo with your finger, then lift to cut.', 'Hold the mouse button, drag across the bamboo, then release to cut.',
+    'The cut is a straight line from where you start to where you end.',
+    'When a slanted cut meets a joint (the ring on the bamboo), the bamboo smiles. The closer to the middle, the bigger the smile.',
+    'Missing is fine. Just try again right away.', 'I cut the bamboo and it smiled at me!', 'I cut the bamboo and got this face!'],
+  es: ['Español', 'Cortar Bambú', 'Corte de Katana', 'Empezar', 'Cargando', 'Cómo se juega', 'Cerrar', 'Idioma', 'Sonido', 'Pantalla inicial', 'Otro bambú', 'Compartir', 'Copiado',
+    'Esto es solo un juego. No lo imites con cuchillas reales.', 'Traza una sola línea que cruce el bambú',
+    'Desliza el dedo cruzando el bambú y levántalo para cortar.', 'Mantén pulsado el botón del ratón, cruza el bambú y suelta para cortar.',
+    'El corte es una línea recta desde donde empiezas hasta donde terminas.',
+    'Si un corte inclinado toca un nudo (el anillo del bambú), el bambú sonríe. Cuanto más al centro, mayor es la sonrisa.',
+    'Si fallas, no pasa nada. Puedes volver a intentarlo enseguida.', '¡Corté el bambú y me sonrió!', '¡Corté el bambú y salió esta cara!'],
+  pt: ['Português', 'Cortar Bambu', 'Corte de Katana', 'Começar', 'Carregando', 'Como jogar', 'Fechar', 'Idioma', 'Som', 'Tela inicial', 'Próximo bambu', 'Compartilhar', 'Copiado',
+    'Isto é só um jogo. Não imite com lâminas de verdade.', 'Trace uma única linha atravessando o bambu',
+    'Deslize o dedo atravessando o bambu e solte para cortar.', 'Segure o botão do mouse, atravesse o bambu e solte para cortar.',
+    'O corte é uma linha reta de onde você começa até onde termina.',
+    'Quando um corte inclinado pega um nó (o anel do bambu), o bambu sorri. Quanto mais perto do meio, maior o sorriso.',
+    'Errar não tem problema. É só tentar de novo na hora.', 'Cortei o bambu e ele sorriu para mim!', 'Cortei o bambu e saiu esta cara!'],
+  de: ['Deutsch', 'Bambus schneiden', 'Der Katana-Schnitt', 'Start', 'Wird geladen', 'So wird gespielt', 'Schließen', 'Sprache', 'Ton', 'Zum Titel', 'Nächster Bambus', 'Teilen', 'Kopiert',
+    'Das ist nur ein Spiel. Bitte nicht mit echten Klingen nachmachen.', 'Zieh einen Strich quer über den Bambus',
+    'Wische mit dem Finger quer über den Bambus und lass los, um zu schneiden.', 'Halte die Maustaste, zieh quer über den Bambus und lass los, um zu schneiden.',
+    'Geschnitten wird in gerader Linie vom Anfang bis zum Ende deines Strichs.',
+    'Trifft ein schräger Schnitt einen Knoten (den Ring am Bambus), lächelt der Bambus. Je näher an der Mitte, desto breiter das Lächeln.',
+    'Daneben ist nicht schlimm. Versuch es gleich noch einmal.', 'Ich habe den Bambus geschnitten und er hat gelächelt!', 'Ich habe den Bambus geschnitten und dieses Gesicht kam heraus!'],
+  fr: ['Français', 'Couper le bambou', 'Coup de katana', 'Commencer', 'Chargement', 'Comment jouer', 'Fermer', 'Langue', 'Son', 'Écran titre', 'Bambou suivant', 'Partager', 'Copié',
+    'Ceci est un jeu. N’imitez pas ces gestes avec de vraies lames.', 'Tracez un seul trait à travers le bambou',
+    'Glissez le doigt à travers le bambou, puis relâchez pour couper.', 'Maintenez le bouton de la souris, traversez le bambou, puis relâchez pour couper.',
+    'La coupe suit une ligne droite entre le début et la fin de votre trait.',
+    'Quand une coupe en biais touche un nœud (l’anneau du bambou), le bambou sourit. Plus c’est au milieu, plus il sourit.',
+    'Rater n’est pas grave. Réessayez aussitôt.', 'J’ai coupé le bambou et il m’a souri !', 'J’ai coupé le bambou et voilà sa tête !'],
+  it: ['Italiano', 'Taglia il bambù', 'Colpo di katana', 'Inizia', 'Caricamento', 'Come si gioca', 'Chiudi', 'Lingua', 'Audio', 'Schermata iniziale', 'Altro bambù', 'Condividi', 'Copiato',
+    'È solo un gioco. Non imitarlo con lame vere.', 'Traccia una sola linea attraverso il bambù',
+    'Scorri il dito attraverso il bambù e sollevalo per tagliare.', 'Tieni premuto il pulsante del mouse, attraversa il bambù e rilascia per tagliare.',
+    'Il taglio è una linea retta dal punto in cui inizi a quello in cui finisci.',
+    'Se un taglio obliquo incontra un nodo (l’anello del bambù), il bambù sorride. Più è al centro, più sorride.',
+    'Se sbagli non importa. Riprova subito.', 'Ho tagliato il bambù e mi ha sorriso!', 'Ho tagliato il bambù ed è uscita questa faccia!'],
+  ko: ['한국어', '대나무 베기', '카타나 한칼', '시작', '불러오는 중', '노는 방법', '닫기', '언어', '소리', '처음 화면', '다음 대나무', '공유', '복사했습니다',
+    '놀이를 위한 표현입니다. 실제 칼로 따라 하지 마세요.', '대나무를 가로질러 한 번에 그으세요',
+    '손가락으로 대나무를 가로질러 긋고, 떼면 베어집니다.', '마우스 버튼을 누른 채 대나무를 가로지르고, 놓으면 베어집니다.',
+    '긋기 시작한 곳과 끝난 곳을 잇는 직선으로 베어집니다.',
+    '비스듬한 단면이 마디(대나무의 고리)에 걸리면 대나무가 웃습니다. 가운데에 걸릴수록 활짝 웃습니다.',
+    '빗나가도 괜찮습니다. 바로 다시 벨 수 있습니다.', '대나무를 베었더니 웃었어요!', '대나무를 베었더니 이런 얼굴이 나왔어요!'],
+  'zh-Hant': ['繁體中文', '斬竹', '武士刀一刀斬', '開始', '載入中', '玩法', '關閉', '語言', '聲音', '回到標題', '下一根竹子', '分享', '已複製',
+    '這只是遊戲效果，請勿用真正的刀具模仿。', '一筆劃過竹子',
+    '用手指橫向劃過竹子，放開就會斬下。', '按住滑鼠按鍵劃過竹子，放開就會斬下。',
+    '會沿著起點到終點的直線切開。',
+    '斜切面碰到竹節（竹子上的環）時，竹子就會笑。越靠近正中央，笑得越開心。',
+    '揮空也沒關係，馬上就能再斬一次。', '我斬了竹子，它笑了！', '我斬了竹子，結果是這張臉！'],
+  id: ['Bahasa Indonesia', 'Potong Bambu', 'Tebasan Katana', 'Mulai', 'Memuat', 'Cara bermain', 'Tutup', 'Bahasa', 'Suara', 'Layar judul', 'Bambu berikutnya', 'Bagikan', 'Tersalin',
+    'Ini hanya permainan. Jangan meniru dengan senjata tajam sungguhan.', 'Tarik satu garis melintasi bambu',
+    'Usap jari melintasi bambu, lalu lepaskan untuk memotong.', 'Tahan tombol mouse, lintasi bambu, lalu lepaskan untuk memotong.',
+    'Potongannya berupa garis lurus dari titik awal ke titik akhir.',
+    'Jika potongan miring mengenai ruas (cincin pada bambu), bambunya tersenyum. Makin ke tengah, makin lebar senyumnya.',
+    'Meleset tidak apa-apa. Langsung coba lagi.', 'Kupotong bambunya, dan ia tersenyum!', 'Kupotong bambunya, dan jadilah wajah ini!'],
+  ru: ['Русский', 'Разруби бамбук', 'Удар катаны', 'Начать', 'Загрузка', 'Как играть', 'Закрыть', 'Язык', 'Звук', 'На главный экран', 'Следующий бамбук', 'Поделиться', 'Скопировано',
+    'Это всего лишь игра. Не повторяйте это с настоящими клинками.', 'Проведите одну линию поперёк бамбука',
+    'Проведите пальцем поперёк бамбука и отпустите, чтобы разрубить.', 'Зажмите кнопку мыши, проведите поперёк бамбука и отпустите, чтобы разрубить.',
+    'Разрез идёт по прямой от начала до конца вашей линии.',
+    'Если косой срез попадает на узел (кольцо на стебле), бамбук улыбается. Чем ближе к середине, тем шире улыбка.',
+    'Промах не страшен. Сразу попробуйте ещё раз.', 'Разрубаю бамбук, а он мне улыбается!', 'Разрубаю бамбук, и вот какое лицо!'],
+  vi: ['Tiếng Việt', 'Chặt Tre', 'Nhát Chém Katana', 'Bắt đầu', 'Đang tải', 'Cách chơi', 'Đóng', 'Ngôn ngữ', 'Âm thanh', 'Màn hình chính', 'Cây tre tiếp theo', 'Chia sẻ', 'Đã sao chép',
+    'Đây chỉ là trò chơi. Đừng bắt chước bằng dao kiếm thật.', 'Vạch một đường ngang qua cây tre',
+    'Vuốt ngón tay ngang qua cây tre rồi nhấc lên để chém.', 'Giữ nút chuột, kéo ngang qua cây tre rồi thả ra để chém.',
+    'Nhát chém là đường thẳng nối điểm đầu và điểm cuối.',
+    'Khi vết cắt xiên chạm vào đốt tre (vòng quanh thân), cây tre sẽ cười. Càng gần giữa, nụ cười càng tươi.',
+    'Chém trượt cũng không sao. Cứ thử lại ngay.', 'Tôi chém cây tre và nó cười với tôi!', 'Tôi chém cây tre và ra khuôn mặt này!'],
+  tr: ['Türkçe', 'Bambu Kesme', 'Katana Darbesi', 'Başla', 'Yükleniyor', 'Nasıl oynanır', 'Kapat', 'Dil', 'Ses', 'Başlangıç ekranı', 'Sıradaki bambu', 'Paylaş', 'Kopyalandı',
+    'Bu yalnızca bir oyundur. Gerçek bıçaklarla denemeyin.', 'Bambuyu boydan boya tek çizgiyle geç',
+    'Parmağını bambunun bir yanından öbür yanına kaydır, kaldırınca kesilir.', 'Fare düğmesini basılı tut, bambunun bir yanından öbür yanına geç, bırakınca kesilir.',
+    'Kesik, başladığın yerden bitirdiğin yere düz bir çizgidir.',
+    'Eğik kesik bir boğuma (bambudaki halkaya) denk gelirse bambu gülümser. Ortaya ne kadar yakınsa o kadar çok güler.',
+    'Iskalamak sorun değil. Hemen yeniden dene.', 'Bambuyu kestim, bana gülümsedi!', 'Bambuyu kestim, ortaya bu yüz çıktı!'],
+  th: ['ไทย', 'ฟันไม้ไผ่', 'ดาบคาตานะฟันเดียว', 'เริ่ม', 'กำลังโหลด', 'วิธีเล่น', 'ปิด', 'ภาษา', 'เสียง', 'หน้าแรก', 'ไม้ไผ่ต้นต่อไป', 'แชร์', 'คัดลอกแล้ว',
+    'นี่เป็นเพียงเกม อย่าเลียนแบบด้วยของมีคมจริง', 'ลากเส้นเดียวพาดผ่านไม้ไผ่',
+    'ใช้นิ้วปาดผ่านไม้ไผ่ แล้วยกนิ้วขึ้นเพื่อฟัน', 'กดปุ่มเมาส์ค้างไว้ ลากผ่านไม้ไผ่ แล้วปล่อยเพื่อฟัน',
+    'รอยฟันเป็นเส้นตรงจากจุดเริ่มถึงจุดสิ้นสุด',
+    'เมื่อรอยเฉียงโดนข้อไม้ไผ่ (วงแหวนรอบลำ) ไม้ไผ่จะยิ้ม ยิ่งใกล้ตรงกลางยิ่งยิ้มกว้าง',
+    'ฟันพลาดก็ไม่เป็นไร ลองใหม่ได้ทันที', 'ฟันไม้ไผ่แล้วมันยิ้มให้!', 'ฟันไม้ไผ่แล้วได้หน้าแบบนี้!'],
+  ar: ['العربية', 'قطع الخيزران', 'ضربة كاتانا', 'ابدأ', 'جارٍ التحميل', 'طريقة اللعب', 'إغلاق', 'اللغة', 'الصوت', 'الشاشة الرئيسية', 'الخيزران التالي', 'مشاركة', 'تم النسخ',
+    'هذه مجرد لعبة. لا تقلّد ذلك بشفرات حقيقية.', 'ارسم خطًا واحدًا يعبر الخيزران',
+    'مرّر إصبعك عبر الخيزران ثم ارفعه ليتم القطع.', 'اضغط زر الفأرة باستمرار واعبر الخيزران ثم اتركه ليتم القطع.',
+    'يكون القطع خطًا مستقيمًا من نقطة البداية إلى نقطة النهاية.',
+    'عندما يمر القطع المائل بعقدة (الحلقة على الخيزران) يبتسم الخيزران. وكلما اقتربت من الوسط اتسعت الابتسامة.',
+    'لا بأس إن أخطأت. حاول مجددًا على الفور.', 'قطعتُ الخيزران فابتسم لي!', 'قطعتُ الخيزران فظهر هذا الوجه!'],
+  hi: ['हिन्दी', 'बाँस काटो', 'कटाना का वार', 'शुरू करें', 'लोड हो रहा है', 'कैसे खेलें', 'बंद करें', 'भाषा', 'आवाज़', 'मुख्य स्क्रीन', 'अगला बाँस', 'शेयर करें', 'कॉपी हो गया',
+    'यह सिर्फ़ एक खेल है। असली धारदार हथियार से इसकी नक़ल न करें।', 'बाँस के आर-पार एक ही रेखा खींचें',
+    'उँगली को बाँस के आर-पार फिराएँ और उठाते ही बाँस कट जाएगा।', 'माउस का बटन दबाए रखकर बाँस के आर-पार ले जाएँ और छोड़ते ही बाँस कट जाएगा।',
+    'जहाँ से शुरू करें और जहाँ ख़त्म करें, उनके बीच सीधी रेखा में कटता है।',
+    'तिरछा कट जब गाँठ (बाँस के छल्ले) पर पड़ता है, तो बाँस मुस्कुराता है। जितना बीच में, उतनी बड़ी मुस्कान।',
+    'चूक जाएँ तो कोई बात नहीं। तुरंत फिर कोशिश करें।', 'मैंने बाँस काटा और वह मुस्कुरा दिया!', 'मैंने बाँस काटा और यह चेहरा निकला!'],
+  bn: ['বাংলা', 'বাঁশ কাটো', 'কাতানার এক কোপ', 'শুরু', 'লোড হচ্ছে', 'কীভাবে খেলবেন', 'বন্ধ করুন', 'ভাষা', 'শব্দ', 'মূল পর্দা', 'পরের বাঁশ', 'শেয়ার', 'কপি হয়েছে',
+    'এটি শুধুই খেলা। আসল ধারালো অস্ত্র দিয়ে অনুকরণ করবেন না।', 'বাঁশের এপার থেকে ওপারে এক টানে দাগ দিন',
+    'আঙুল দিয়ে বাঁশের এপার থেকে ওপারে টানুন, আঙুল তুললেই কাটবে।', 'মাউসের বোতাম চেপে ধরে বাঁশের এপার থেকে ওপারে টানুন, ছাড়লেই কাটবে।',
+    'শুরু আর শেষের বিন্দু জুড়ে সোজা রেখায় কাটে।',
+    'তেরছা কাটা গাঁটে (বাঁশের বলয়ে) পড়লে বাঁশ হাসে। যত মাঝখানে পড়ে, হাসি তত চওড়া।',
+    'ফসকে গেলে ক্ষতি নেই। সঙ্গে সঙ্গে আবার চেষ্টা করুন।', 'বাঁশ কাটলাম, আর সে হেসে উঠল!', 'বাঁশ কাটলাম, আর এই মুখটা বেরোল!'],
+  ur: ['اردو', 'بانس کاٹو', 'کٹانا کا وار', 'شروع کریں', 'لوڈ ہو رہا ہے', 'کھیلنے کا طریقہ', 'بند کریں', 'زبان', 'آواز', 'مرکزی اسکرین', 'اگلا بانس', 'شیئر کریں', 'کاپی ہو گیا',
+    'یہ صرف ایک کھیل ہے۔ اصلی تیز دھار ہتھیار سے اس کی نقل نہ کریں۔', 'بانس کے آر پار ایک ہی لکیر کھینچیں',
+    'انگلی کو بانس کے آر پار پھیریں، اٹھاتے ہی بانس کٹ جائے گا۔', 'ماؤس کا بٹن دبائے رکھ کر بانس کے آر پار لے جائیں، چھوڑتے ہی بانس کٹ جائے گا۔',
+    'جہاں سے شروع کریں اور جہاں ختم کریں، ان کے درمیان سیدھی لکیر میں کٹتا ہے۔',
+    'ترچھا کٹ جب گانٹھ (بانس کے چھلے) پر پڑے تو بانس مسکراتا ہے۔ جتنا درمیان میں ہو، مسکراہٹ اتنی بڑی۔',
+    'چوک جائیں تو کوئی بات نہیں۔ فوراً دوبارہ کوشش کریں۔', 'میں نے بانس کاٹا اور وہ مسکرا دیا!', 'میں نے بانس کاٹا اور یہ چہرہ نکلا!'],
+  sw: ['Kiswahili', 'Kata Mwanzi', 'Pigo la Katana', 'Anza', 'Inapakia', 'Jinsi ya kucheza', 'Funga', 'Lugha', 'Sauti', 'Skrini ya mwanzo', 'Mwanzi unaofuata', 'Shiriki', 'Imenakiliwa',
+    'Huu ni mchezo tu. Usiige kwa kutumia visu au panga halisi.', 'Chora mstari mmoja kukatiza mwanzi',
+    'Telezesha kidole kukatiza mwanzi, kisha kiinue ili kukata.', 'Shikilia kitufe cha kipanya, katiza mwanzi, kisha achilia ili kukata.',
+    'Mwanzi hukatwa kwa mstari ulionyooka kutoka ulipoanza hadi ulipomaliza.',
+    'Mkato wa mshazari ukipita kwenye kifundo (pete ya mwanzi), mwanzi hutabasamu. Ukiwa karibu zaidi na katikati, tabasamu huwa kubwa zaidi.',
+    'Kukosa si tatizo. Jaribu tena mara moja.', 'Nilikata mwanzi, nao ukatabasamu!', 'Nilikata mwanzi, ikatokea sura hii!'],
+  ta: ['தமிழ்', 'மூங்கில் வெட்டு', 'கட்டானா வீச்சு', 'தொடங்கு', 'ஏற்றுகிறது', 'விளையாடும் முறை', 'மூடு', 'மொழி', 'ஒலி', 'முகப்புத் திரை', 'அடுத்த மூங்கில்', 'பகிர்', 'நகலெடுக்கப்பட்டது',
+    'இது விளையாட்டு மட்டுமே. உண்மையான கத்தியால் இதைச் செய்து பார்க்க வேண்டாம்.', 'மூங்கிலின் குறுக்கே ஒரே கோடு இழுங்கள்',
+    'விரலால் மூங்கிலின் குறுக்கே இழுத்து, விரலை எடுத்தால் வெட்டும்.', 'மவுஸ் பொத்தானை அழுத்தியபடி மூங்கிலின் குறுக்கே இழுத்து, விட்டால் வெட்டும்.',
+    'தொடங்கிய இடத்திலிருந்து முடித்த இடம் வரை நேர்கோட்டில் வெட்டும்.',
+    'சாய்வான வெட்டு கணுவில் (மூங்கிலின் வளையத்தில்) பட்டால் மூங்கில் சிரிக்கும். நடுவுக்கு அருகில் பட்டால் சிரிப்பு பெரிதாகும்.',
+    'தவறினாலும் பரவாயில்லை. உடனே மீண்டும் முயலுங்கள்.', 'மூங்கிலை வெட்டினேன், அது சிரித்தது!', 'மூங்கிலை வெட்டினேன், இந்த முகம் வந்தது!'],
+};
+export const table = T, keys = KEYS;
+export const LANGS = Object.entries(T).map(([id, row]) => ({ id, label: row[0] }));
+
+const known = (tag) => {
+  const s = (tag || '').toLowerCase();
+  if (s.startsWith('zh')) return 'zh-Hant';
+  if (s.startsWith('in')) return 'id'; // 古い Android はインドネシア語を in と返す
+  return Object.keys(T).find((k) => k === s.split(/[-_]/)[0]);
+};
+let lang = 'en';
+export const getLang = () => lang;
+export function setLang(tag) {
+  lang = known(tag) || 'en';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' || lang === 'ur' ? 'rtl' : 'ltr';
+}
+export function detectLang() {
+  let saved = null;
+  try { saved = localStorage.getItem('takekiri.lang'); } catch {}
+  const asked = new URLSearchParams(location.search).get('lang');
+  for (const s of [asked, saved, ...(navigator.languages || [navigator.language])]) if (known(s)) return known(s);
+  return 'en';
+}
+export const t = (key) => T[lang][KEYS.indexOf(key) + 1] ?? '';

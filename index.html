@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>竹斬り門松</title>
+<meta name="description" content="節を読んで一太刀。斜めの切り口が節にかかると、竹が笑う。1分で遊べる居合の3Dゲーム。">
+<meta name="theme-color" content="#d3e0cd">
+<meta property="og:type" content="website">
+<meta property="og:title" content="竹斬り門松 / Bamboo Cutting">
+<meta property="og:description" content="竹を斬ると、切り口が笑う。 Cut the bamboo just right and it smiles back at you.">
+<meta property="og:url" content="https://techgymjp.github.io/takekiri/">
+<meta property="og:image" content="https://techgymjp.github.io/takekiri/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="vendor/three.slim.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/bamboo.js">
+<link rel="modulepreload" href="js/scene.js">
+<link rel="modulepreload" href="js/audio.js">
+<link rel="modulepreload" href="js/i18n.js">
+</head>
+<body data-mode="title">
+<canvas id="view"></canvas>
+<i id="line" hidden></i><i id="flash"></i>
+
+<main id="title">
+  <h1><span data-t="name">竹斬り門松</span><small data-t="sub"></small></h1>
+  <div class="buttons">
+    <button id="start" class="main" disabled>読み込み中</button>
+    <button id="howOpen" data-t="how">遊び方</button>
+    <select id="lang" data-label="language"></select>
+    <p id="warn" data-t="warn">遊びのための表現です。実際の刃物でまねをしないでください。</p>
+  </div>
+</main>
+
+<p id="hint" data-t="hint" hidden></p>
+<button id="home" class="round" data-label="home" hidden><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6.5 9.500V20h11V9.5"/></svg></button>
+<button id="mute" class="round" data-label="sound"><svg viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6L7 10z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+
+<section id="result" hidden>
+  <button id="next" class="main" data-t="next"></button>
+  <button id="share" data-t="share"></button>
+</section>
+
+<section id="how" hidden>
+  <div class="page">
+    <h2 data-t="how"></h2>
+    <p class="touch" data-t="howTouch"></p>
+    <p class="keys" data-t="howPc"></p>
+    <p data-t="howLine"></p>
+    <p data-t="howFace"></p>
+    <p data-t="howMiss"></p>
+    <button id="howClose" class="main" data-t="close"></button>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

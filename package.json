@@ -1,0 +1,11 @@
+{
+  "name": "takekiri",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "竹斬り門松 / Bamboo Cutting 切り口が笑う居合の3Dゲーム（試作）",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8080"
+  }
+}

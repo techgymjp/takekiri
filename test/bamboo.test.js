@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeBamboo, cutPlane, planeHeight, crosses, faceOf, mouths, slope } from '../js/bamboo.js';
+
+const eye = { x: 0, y: 0.9, z: 19 }, rad = Math.PI / 180;
+const nodes = [{ y: -3, tx: 0, tz: 0 }, { y: 1, tx: 0, tz: 0 }, { y: 4.4, tx: 0, tz: 0 }];
+const stroke = (deg, y, w = 1.5) => [{ x: -w, y: y - w * Math.tan(deg * rad), z: 0 }, { x: w, y: y + w * Math.tan(deg * rad), z: 0 }];
+const face = (deg, y) => faceOf({ nodes }, cutPlane(eye, ...stroke(deg, y)));
+
+test('なぞった線のとおりに切れる。角度を直さない', () => {
+  for (const deg of [-70, -33, 0, 12.5, 45, 71]) {
+    const p = cutPlane(eye, ...stroke(deg, 1.2));
+    for (const x of [-1, 0, 1]) assert.ok(Math.abs(planeHeight(p, x, 0) - (1.2 + x * Math.tan(deg * rad))) < 1e-9);
+    assert.ok(Math.abs(planeHeight(p, 0, eye.z) - eye.y) < 1e-9); // 切り口は真横からになり、斬った瞬間は見えない
+  }
+});
+test('なぞる向きと左右を変えても、同じ顔', () => {
+  for (const deg of [15, 30, 45, 60, 68]) for (let y = -2; y < 4; y += 0.23) {
+    const [a, b] = stroke(deg, y);
+    assert.equal(faceOf({ nodes }, cutPlane(eye, a, b)), faceOf({ nodes }, cutPlane(eye, b, a)));
+    assert.equal(face(deg, y), face(-deg, y));
+  }
+});
+test('節へのかかり方で顔が変わる', () => {
+  assert.equal(face(45, 1), 'smile');
+  assert.equal(face(45, 1.4), 'smirk');
+  assert.equal(face(45, 2.7), 'blank');
+  assert.equal(face(10, 1), 'calm');
+  assert.equal(face(66, 2.6), 'double');
+});
+test('空振りの見分け', () => {
+  assert.ok(crosses(...stroke(45, 1)));
+  assert.ok(!crosses({ x: -2, y: 1 }, { x: -1.2, y: 1 }));  // 届かない
+  assert.ok(!crosses({ x: 0, y: 1 }, { x: 0.05, y: 1 }));   // 短い
+  assert.ok(!crosses({ x: -0.6, y: -3 }, { x: 0.6, y: 5 })); // ほとんど縦
+  assert.ok(!crosses({ x: -2, y: -4.5 }, { x: 2, y: -4.5 })); // 地面
+});
+test('ふつうに斬れば、どの顔も出る', () => {
+  let s = 5; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const count = {};
+  for (let i = 0; i < 4000; i++) {
+    const b = makeBamboo(rnd), p = cutPlane(eye, ...stroke((rnd() * 2 - 1) * 70, -1.5 + rnd() * 4.5)), f = faceOf(b, p);
+    assert.ok(Number.isFinite(slope(p)) && mouths(b, p).length < 4);
+    count[f] = (count[f] || 0) + 1;
+  }
+  console.log(count);
+  for (const f of ['smile', 'smirk', 'blank', 'calm', 'double']) assert.ok(count[f] > 30, f);
+});
