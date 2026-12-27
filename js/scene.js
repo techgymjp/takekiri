@@ -65,12 +65,22 @@ function patterns(size) {
   }, true);
 }
 
-export function createStage(canvas, light) {
-  const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// 描く細かさ。遅い端末では右へ進む。ratio は [スマホ, パソコン]、thin は竹林を間引くか、plate は背景の粗さ、rest は動いている間に背景を描き直す間隔
+export const LEVELS = [
+  { ratio: [1.35, 2] },
+  { ratio: [1.1, 1.5] },
+  { ratio: [1, 1], thin: true, plate: 0.36 },
+  { ratio: [0.8, 0.8], thin: true, plate: 0.32, rest: 2 },
+  { ratio: [0.62, 0.62], thin: true, plate: 0.3, rest: 3 },
+];
+
+export function createStage(canvas, light, level = 0) {
+  const weak = level >= 2; // 前に遅かった端末では、絵も小さく作る
+  const gl = new T.WebGLRenderer({ canvas, antialias: !weak, powerPreference: 'high-performance' });
   const scene = new T.Scene(), far = new T.Scene(), camera = new T.PerspectiveCamera(VIEW.fov, 1, 0.5, 90);
-  let leafTime = 0, ratio = Math.min(devicePixelRatio || 1, light ? 1.35 : 2);
+  let leafTime = 0, ratio = 1;
   const segs = light ? 40 : 64;
-  const uTex = { value: patterns(light ? 256 : 512) }, uTime = { value: 0 }, uBlur = { value: 0.012 };
+  const uTex = { value: patterns(light || weak ? 256 : 512) }, uTime = { value: 0 }, uBlur = { value: 0.012 };
   const world = { uTex, uTime, uBlur, uSnow: { value: 0 }, uWet: { value: 0 }, uSway: { value: 0 }, uAirA: { value: new T.Vector3() }, uAirB: { value: new T.Vector3() }, uSunC: { value: new T.Vector3() }, uAmb: { value: new T.Vector3() } };
 
   /* ---- 竹林 ---- */
@@ -98,6 +108,12 @@ export function createStage(canvas, light) {
   const poleGeo = new T.PlaneGeometry(2, 1); poleGeo.translate(0, 0.5, 0);
   poleGeo.setAttribute('aAt', new T.InstancedBufferAttribute(at, 4)); poleGeo.setAttribute('aLook', new T.InstancedBufferAttribute(looks, 3));
   const poles = new T.InstancedMesh(poleGeo, new T.ShaderMaterial({ vertexShader: POLE_V, fragmentShader: POLE_F, uniforms: world, transparent: true, depthWrite: false }), count);
+  // 間引くときは1本おきに残す。奥から手前への順は変わらない
+  function thinOut(on) {
+    const pick = (mesh, name, from, size, n) => { const a = mesh[name] || mesh.geometry.getAttribute(name), k = on ? 2 : 1, m = Math.ceil(n / k); for (let i = 0; i < m; i++) for (let j = 0; j < size; j++) a.array[i * size + j] = from[i * k * size + j]; a.needsUpdate = true; mesh.count = m; };
+    pick(poles, 'aAt', allAt, 4, count); pick(poles, 'aLook', allLooks, 3, count); pick(crown, 'instanceMatrix', allCrowns, 16, crowns);
+  }
+  const allAt = at.slice(), allLooks = looks.slice();
   poles.frustumCulled = false; poles.renderOrder = 1;
   far.add(poles);
 
@@ -124,11 +140,12 @@ export function createStage(canvas, light) {
     o.rotation.set(0, 0, (rnd() - 0.5) * 0.9); o.scale.setScalar(0.75 + rnd() * 0.7); o.updateMatrix();
     crown.setMatrixAt(i, o.matrix);
   }
+  const allCrowns = crown.instanceMatrix.array.slice();
   crown.frustumCulled = false; crown.renderOrder = 2;
   far.add(crown);
 
   // 地面は、枯れた笹の葉が積もったもの
-  const uLitter = { value: paint(light ? 512 : 1024, light ? 512 : 1024, (c) => {
+  const uLitter = { value: paint(light || weak ? 512 : 1024, light || weak ? 512 : 1024, (c) => {
     const S = c.canvas.width, r = rand(99);
     c.fillStyle = '#4a3b22'; c.fillRect(0, 0, S, S);
     for (let i = 0; i < 2600; i++) {
@@ -152,7 +169,7 @@ export function createStage(canvas, light) {
   const wall = new T.Mesh(new T.PlaneGeometry(90, 40), new T.ShaderMaterial({ vertexShader: GROUND_V, fragmentShader: HOUSE_F, uniforms: { ...world, uHouse } }));
   wall.position.set(0, BAMBOO.bottom + 20, HOUSE.z); wall.visible = false;
   far.add(wall);
-  function readyHouse(id) { if (!doors[id]) { doors[id] = paint(light ? 768 : 1024, light ? 768 : 1024, (c) => paintHouse(c, id, rand(id.length * 977 + id.charCodeAt(0)))); doors[id].generateMipmaps = false; doors[id].minFilter = T.LinearFilter; gl.initTexture(doors[id]); } }
+  function readyHouse(id) { if (!doors[id]) { doors[id] = paint(weak ? 512 : light ? 768 : 1024, weak ? 512 : light ? 768 : 1024, (c) => paintHouse(c, id, rand(id.length * 977 + id.charCodeAt(0)))); doors[id].generateMipmaps = false; doors[id].minFilter = T.LinearFilter; gl.initTexture(doors[id]); } }
   function house(id) {
     const on = !!id; if (on) { readyHouse(id); uHouse.value = doors[id]; }
     uStone.value = +on; wall.visible = on; back.visible = poles.visible = crown.visible = !on;
@@ -181,6 +198,7 @@ export function createStage(canvas, light) {
   function paintFar() {
     age++;
     const moved = seen.distanceToSquared(camera.position) > 1e-6;
+    if (moved && age < (LEVELS[level].rest || 1) && seen.x < 1e8) return; // 遅い端末では、動いている間も間をあける
     if (!moved && (age < (wind ? 3 : light ? 8 : 4) || seenTime === leafTime)) return;
     seen.copy(camera.position); seenTime = leafTime; age = 0;
     gl.setRenderTarget(plate); gl.render(far, camera); gl.setRenderTarget(null);
@@ -396,7 +414,7 @@ export function createStage(canvas, light) {
 
   /* ---- カメラ ---- */
   const eye = new T.Vector3(), look = new T.Vector3(), eye2 = new T.Vector3(), look2 = new T.Vector3();
-  let aspect = 1;
+  let aspect = 1, sharper = 0;
   const tan = Math.tan(VIEW.fov * Math.PI / 360);
   function put() {
     camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld();
@@ -420,11 +438,13 @@ export function createStage(canvas, light) {
   }
 
   function resize() {
+    ratio = sharper || Math.min(devicePixelRatio || 1, LEVELS[level].ratio[light ? 0 : 1]);
     const w = innerWidth, h = innerHeight;
     aspect = w / h; camera.aspect = aspect; camera.updateProjectionMatrix();
     gl.setPixelRatio(ratio); gl.setSize(w, h, false);
-    const q = Math.min(1, ratio * (wall.visible ? 0.85 : light ? 0.42 : 0.6)); plate.setSize(Math.round(w * q), Math.round(h * q)); seen.x = 1e9;
+    const q = Math.min(1, ratio * (wall.visible ? 0.85 : LEVELS[level].plate || (light ? 0.42 : 0.6))); plate.setSize(Math.round(w * q), Math.round(h * q)); seen.x = 1e9;
   }
+  if (LEVELS[level].thin) thinOut(true);
   resize();
 
   const ray = new T.Vector3();
@@ -462,9 +482,12 @@ export function createStage(canvas, light) {
     },
     render() { paintFar(); gl.render(scene, camera); },
     // 共有する絵を撮る間だけ、細かく描く
-    sharp(draw) { const was = ratio; ratio = Math.max(ratio, Math.min(3, 1080 / innerWidth)); resize(); paintFar(); gl.render(scene, camera); draw(); ratio = was; resize(); paintFar(); gl.render(scene, camera); },
+    sharp(draw) { sharper = Math.max(ratio, Math.min(3, 1080 / innerWidth)); resize(); paintFar(); gl.render(scene, camera); draw(); sharper = 0; resize(); paintFar(); gl.render(scene, camera); },
     // 重い端末では、描く細かさを落とす
-    lighter() { if (ratio <= 1) return false; ratio = Math.max(1, ratio - 0.25); resize(); return true; },
+    get level() { return level; },
+    setLevel(n) { if (n < 0 || n >= LEVELS.length || n === level) return false; level = n; thinOut(!!LEVELS[n].thin); resize(); return true; },
+    // 描く仕組みが端末に取り上げられ、戻ってきたとき
+    revive() { seen.x = 1e9; resize(); },
     // 最初の一太刀で止まらないよう、全部の部品を先に一度描いておく
     warm() {
       wall.visible = true;

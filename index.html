@@ -23,6 +23,9 @@
 <link rel="modulepreload" href="js/guests.js">
 <link rel="modulepreload" href="js/houses.js">
 <link rel="modulepreload" href="js/lines.js">
+<link rel="modulepreload" href="js/words.js">
+<link rel="modulepreload" href="js/daily.js">
+<link rel="modulepreload" href="js/pace.js">
 <link rel="modulepreload" href="js/audio.js">
 <link rel="modulepreload" href="js/music.js">
 <link rel="modulepreload" href="js/i18n.js">
@@ -35,7 +38,8 @@
   <h1><span data-t="name">竹斬り門松</span><small data-t="sub"></small></h1>
   <div class="buttons">
     <button id="start" class="main" disabled>読み込み中</button>
-    <button id="howOpen" data-t="how">遊び方</button>
+    <p id="sorry" data-t="noGl" hidden></p>
+    <div class="pair"><button id="daily" data-t="daily" disabled>今日の三本</button><button id="howOpen" data-t="how">遊び方</button></div>
     <div class="pair"><select id="stage" data-label="stage"></select><select id="lang" data-label="language"></select></div>
     <p id="warn" data-t="warn">遊びのための表現です。実際の刃物でまねをしないでください。</p>
   </div>
@@ -52,6 +56,7 @@
 <section id="result" hidden>
   <p id="says" hidden><img id="saysFace" alt=""><span id="saysText"></span></p>
   <p id="luck" hidden><span data-t="luck"></span><b id="luckNum">0</b></p>
+  <p id="today" hidden><span id="dayName"></span><span id="dayAhead"><span id="dayNext"></span><img id="dayFace" alt=""></span></p>
   <button id="next" class="main" data-t="next"></button>
   <button id="share" data-t="share"></button>
   <button id="again" data-t="again" hidden></button>
@@ -69,9 +74,20 @@
     <p data-t="howOrder"></p>
     <p data-t="howKinds"></p>
     <p data-t="howLuck"></p>
+    <p data-t="howDaily"></p>
     <button id="howClose" class="main" data-t="close"></button>
   </div>
 </section>
+<script>
+// 古いブラウザなどで本体が動き出せなかったとき、「読み込み中」のまま止めない
+addEventListener('error', function (e) {
+  if (window.booted || (e.target && e.target.tagName === 'IMG')) return;
+  var ja = /^ja/.test(navigator.language || ''), p = document.getElementById('sorry');
+  p.textContent = ja ? 'うまく読み込めませんでした。通信を確かめて開き直すか、ブラウザを新しくしてください。' : 'The game could not load. Check your connection and reopen, or update your browser.';
+  p.hidden = false; document.getElementById('start').hidden = true;
+  [].forEach.call(document.querySelectorAll('.pair'), function (el) { el.hidden = true; });
+}, true);
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

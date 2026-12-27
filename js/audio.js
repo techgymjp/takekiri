@@ -7,7 +7,9 @@ let ctx, master, air, muted = false, stage = 'spring', place;
 const buf = {};
 try { muted = localStorage.getItem('takekiri.mute') === '1'; } catch {}
 
-const pause = () => new Promise((r) => setTimeout(r)); // 画面を止めないよう小分けにする
+const PARTS = 17; // 小分けの数。読み込みの進み具合に使う
+let tell = () => {}, parts = 0;
+const pause = () => { tell(Math.min(0.99, ++parts / PARTS)); return new Promise((r) => setTimeout(r)); }; // 画面を止めないよう小分けにする
 function make(sec, fill, peak = 0) {
   const b = ctx.createBuffer(1, Math.round(sec * RATE), RATE);
   const d = b.getChannelData(0);
@@ -16,9 +18,10 @@ function make(sec, fill, peak = 0) {
   return b;
 }
 
-export async function prepare() {
+export async function prepare(told = () => {}) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
+  tell = told;
   ctx = new AC();
   master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
   air = ctx.createGain(); air.gain.value = 0; air.connect(master);

@@ -1,4 +1,5 @@
 import { LINES, LINE_KEYS } from './lines.js';
+import { WORDS, WORD_KEYS } from './words.js';
 
 // 20言語の文言。配列の先頭は言語の名前、続きは KEYS の順。
 const KEYS = ['name', 'sub', 'start', 'loading', 'how', 'close', 'language', 'sound', 'home', 'next', 'share', 'copied',
@@ -147,8 +148,8 @@ const T = {
     'தவறினாலும் பரவாயில்லை. உடனே மீண்டும் முயலுங்கள்.', 'மூங்கிலை வெட்டினேன், அது சிரித்தது!', 'மூங்கிலை வெட்டினேன், இந்த முகம் வந்தது!',
     'களம்', 'வசந்தக் காலை', 'கோடைத் தொடக்கம்', 'மழைக்காலம்', 'நடுக்கோடை', 'சூறாவளி', 'பனி நாள்', 'அதிர்ஷ்டம்', 'மீண்டும்', 'அடுத்த களம்', 'கடோமாட்சு செய்', 'ஆட்டம் நின்ற நொடியில் வெட்டுங்கள்', 'மூன்று துண்டுகள் வெட்டினால், பைன் மற்றும் வைக்கோலுடன் ஜப்பானியப் புத்தாண்டு அலங்காரமான கடோமாட்சு உருவாகும்.', 'சிரிக்கும் கடோமாட்சு செய்தேன், ஜப்பானியப் புத்தாண்டு அலங்காரம்! அதிர்ஷ்டம்: {n}'],
 };
-for (const id in T) T[id].push(...LINES[id]);
-KEYS.push(...LINE_KEYS);
+for (const id in T) T[id].push(...LINES[id], ...WORDS[id]);
+KEYS.push(...LINE_KEYS, ...WORD_KEYS);
 export const table = T, keys = KEYS;
 export const LANGS = Object.entries(T).map(([id, row]) => ({ id, label: row[0] }));
 

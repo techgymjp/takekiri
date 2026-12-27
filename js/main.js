@@ -3,6 +3,8 @@ import { createStage } from './scene.js';
 import { TIME } from './config.js';
 import { STAGES, swayAt } from './stages.js';
 import { GUESTS, PORTRAITS, HAPPY, pleased } from './guests.js';
+import { dayOf, dateOf, cardOf, bambooOf, recordOf, keep, finish } from './daily.js';
+import { createPace } from './pace.js';
 import * as audio from './audio.js';
 import { t, LANGS, getLang, setLang, detectLang } from './i18n.js';
 
@@ -16,26 +18,34 @@ setLang(detectLang());
 $('lang').innerHTML = LANGS.map((l) => `<option value="${l.id}">${l.label}</option>`).join('');
 $('lang').onchange = (e) => { setLang(e.target.value); try { localStorage.setItem('takekiri.lang', getLang()); } catch {} paintText(); };
 $('stage').innerHTML = STAGES.map((_, i) => `<option value="${i}"></option>`).join('');
-let loaded = false;
+let loaded = false, part = 0;
 function paintText() {
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label', t(el.dataset.label));
-  $('start').textContent = t(loaded ? 'start' : 'loading');
+  $('start').textContent = loaded ? t('start') : `${t('loading')} ${Math.round(part * 100)}%`;
   $('lang').value = getLang();
   STAGES.forEach((s, i) => { $('stage').options[i].textContent = t(s.id); });
   paintResult();
   document.title = t('name');
 }
 
-const stage = createStage($('view'), !pc);
+const pace = createPace();
+let stage;
+try { stage = createStage($('view'), !pc, pace.level); } catch (e) { // 3Dの使えない端末
+  $('start').hidden = $('daily').hidden = $('stage').hidden = true; $('sorry').hidden = false;
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
+  $('lang').value = getLang(); $('howOpen').onclick = () => { $('how').hidden = false; }; $('howClose').onclick = () => { $('how').hidden = true; };
+  $('lang').onchange = (ev) => { try { localStorage.setItem('takekiri.lang', ev.target.value); } catch {} location.reload(); };
+  window.booted = true;
+  throw e;
+}
 
 /* ---- ステージ ---- */
-let place = 0;
+let place = 0, own = { place: 0, guest: 0 }; // own は「はじめる」の進み具合。今日の三本では動かさない
 try { place = Math.min(STAGES.length - 1, Math.max(0, +localStorage.getItem('takekiri.stage') | 0)); } catch {}
-function setPlace(i) {
+function setPlace(i, mine = true) {
   place = i % STAGES.length;
-  $('stage').value = place;
-  try { localStorage.setItem('takekiri.stage', place); } catch {}
+  if (mine) { own.place = place; $('stage').value = place; try { localStorage.setItem('takekiri.stage', place); } catch {} }
   stage.setStage(STAGES[place]); audio.setStage(STAGES[place].id);
 }
 $('stage').onchange = (e) => setPlace(+e.target.value);
@@ -44,12 +54,38 @@ $('stage').onchange = (e) => setPlace(+e.target.value);
 let guest = 0, order = 0;
 try { guest = Math.max(0, +localStorage.getItem('takekiri.guest') | 0) % GUESTS.length; } catch {}
 const portraits = Object.fromEntries(Object.entries(PORTRAITS).map(([id, src]) => { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); return [id, im]; }));
-function setGuest(i) {
+function setGuest(i, mine = true) {
   guest = i % GUESTS.length;
+  if (!mine) return;
+  own.guest = guest;
   try { localStorage.setItem('takekiri.guest', guest); } catch {}
 }
+own.guest = guest;
 const who = () => GUESTS[guest].id;
 const words = () => t(`${who()}.${order >= HAPPY ? 'good' : 'so'}`);
+
+/* ---- 今日の三本 ---- */
+let daily = null; // 遊んでいる間だけ、その日の記録が入る
+const dayText = (n) => new Intl.DateTimeFormat(`${getLang()}-u-nu-latn`, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(dateOf(n));
+const paintDaily = () => $('daily').classList.toggle('did', recordOf(dayOf()).done);
+function beginDaily() {
+  daily = recordOf(dayOf()); cuts = daily.cuts.slice();
+  const card = cardOf(daily.n); setPlace(card.stage, false); setGuest(card.guest, false);
+  stage.readyHouse(who()); audio.breathe();
+  if (!daily.done) { go('sink'); return; }
+  stage.clear(); rebuild(); stage.prepareGather(); stage.house(who()); stage.gather(1);
+  order = daily.order; luck = daily.luck; go('done');
+}
+// 記録にある切り口から、斬り終えた竹をもう一度立てる
+function rebuild() {
+  cuts.forEach((c, i) => {
+    bamboo = bambooOf(daily.n, i); stage.plant(bamboo, i); stage.raise(0);
+    const m = mouths(bamboo, c.p); face = c.face;
+    stage.slice(c.p, m.map((x) => x.node)); stage.pose(9); stage.turn(1);
+    if (i < 2) stage.stow(i, 1);
+  });
+}
+function leaveDaily() { if (!daily) return; daily = null; setPlace(own.place); setGuest(own.guest); }
 
 /* ---- 進み方。title → rise → ready → cut → face →（stow → rise … を3本ぶん）→ gather → deliver → done ---- */
 let mode = 'title', clock = 0, bamboo, face, cuts = [], luck = 0, knocked = false, taps = 0, seen = 0, hintOn = true, from = null, held = false, swayClock = 0, swing = 0;
@@ -59,7 +95,7 @@ let lean = 0, moved = false;
 function go(next) {
   mode = next; clock = 0;
   document.body.dataset.mode = next;
-  $('title').hidden = next !== 'title';
+  $('title').hidden = next !== 'title'; if (next === 'title') paintDaily();
   $('result').hidden = next !== 'face' && next !== 'done';
   $('home').hidden = next === 'title';
   $('count').hidden = !['rise', 'ready', 'cut', 'face', 'stow'].includes(next);
@@ -75,7 +111,16 @@ function paintResult() {
   $('luck').hidden = $('again').hidden = $('says').hidden = !done;
   $('orderText').textContent = t(`${who()}.order`); $('orderFace').src = $('saysFace').src = PORTRAITS[who()];
   $('saysText').textContent = words();
-  $('next').textContent = t(done ? 'nextStage' : cuts.length >= 3 ? 'finish' : 'next');
+  const day = done && !!daily;
+  $('result').classList.toggle('daily', day); $('today').hidden = !day;
+  $('share').classList.toggle('main', day); $('next').classList.toggle('main', !day);
+  if (day) {
+    const next = cardOf(daily.n + 1);
+    $('again').hidden = true;
+    $('dayName').textContent = `${dayText(daily.n)}${daily.streak > 1 ? ` · ${t('streak', { n: daily.streak })}` : ''}`;
+    $('dayNext').textContent = `${t('tomorrow')} · ${t(STAGES[next.stage].id)}`; $('dayFace').src = PORTRAITS[GUESTS[next.guest].id];
+  }
+  $('next').textContent = t(day ? 'home' : done ? 'nextStage' : cuts.length >= 3 ? 'finish' : 'next');
   $('luckNum').textContent = luck;
   $('count').textContent = `${Math.min(3, cuts.length + (mode === 'face' || mode === 'stow' || mode === 'cut' ? 0 : 1))} / 3`;
 }
@@ -83,7 +128,7 @@ function strike(a, b) {
   const p = cutPlane(stage.eye(), a, b), m = mouths(bamboo, p);
   face = faceOf(bamboo, p);
   stage.slice(p, m.map((x) => x.node));
-  return { smile: smileOf(bamboo, p), height: stage.height(), face, deg: Math.atan(slope(p)) * 180 / Math.PI, at: m.length ? Math.max(...m.map((x) => x.at)) : null };
+  return { p, smile: smileOf(bamboo, p), height: stage.height(), face, deg: Math.atan(slope(p)) * 180 / Math.PI, at: m.length ? Math.max(...m.map((x) => x.at)) : null };
 }
 function showTitle() {
   // 題名の後ろで、笑った竹を1本見せる
@@ -96,17 +141,20 @@ function showTitle() {
 }
 function begin() { cuts = []; stage.readyHouse(who()); audio.breathe(); go('sink'); }
 function rise() {
-  bamboo = makeBamboo(GUESTS[guest].kinds[cuts.length]); lean = bamboo.lean;
+  bamboo = daily ? bambooOf(daily.n, cuts.length) : makeBamboo(GUESTS[guest].kinds[cuts.length]); lean = bamboo.lean;
   stage.plant(bamboo, cuts.length); stage.aim(0); stage.raise(-16);
   go('rise');
 }
 // 顔や門松を見たあと、先へ進む
 function forward() {
   audio.breathe();
-  if (mode === 'done') { setPlace(place + 1); setGuest(guest + 1); begin(); }
+  if (mode === 'done' && daily) goHome();
+  else if (mode === 'done') { setPlace(place + 1); setGuest(guest + 1); begin(); }
   else if (cuts.length < 3) go('stow');
-  else { stage.prepareGather(); taps = 0; go('gather'); }
+  else assemble();
 }
+
+function assemble() { stage.prepareGather(); taps = 0; go('gather'); }
 
 function step(dt) {
   clock += dt;
@@ -117,7 +165,7 @@ function step(dt) {
 
   if (mode === 'sink') {
     const k = Math.min(1, clock / TIME.sink);
-    if (k < 1) stage.raise(-16 * k * k); else { stage.clear(); rise(); }
+    if (k < 1) stage.raise(-16 * k * k); else { stage.clear(); if (daily) rebuild(); if (cuts.length === 3) assemble(); else rise(); }
   } else if (mode === 'rise') {
     const k = Math.min(1, clock / TIME.rise);
     stage.raise(-16 * (1 - k) ** 3);
@@ -138,7 +186,7 @@ function step(dt) {
     const k = Math.min(1, clock / TIME.gather);
     stage.pose(9); stage.gather(k);
     if (taps < 2 && k > 0.5 + taps * 0.08) audio.tap(1.25 + taps++ * 0.2);
-    if (k === 1) { order = pleased(who(), cuts); luck = luckOf(order, cuts); audio.tap(0.85); moved = false; go('deliver'); }
+    if (k === 1) { order = pleased(who(), cuts); luck = luckOf(order, cuts); if (daily) keep(daily = finish(daily, order, luck)); audio.tap(0.85); moved = false; go('deliver'); }
   } else if (mode === 'deliver') { // 霞の向こうで、客の玄関へ場面が変わる
     const k = Math.min(1, Math.max(0, clock - 0.35) / TIME.deliver);
     $('veil').style.opacity = Math.min(1, Math.sin(Math.PI * k) * 1.4);
@@ -182,6 +230,7 @@ view.addEventListener('pointerup', (e) => {
   const a = stage.toWorld(from.x, from.y), b = stage.toWorld(to.x, to.y);
   if (!crosses(a, b)) { audio.sheath(); audio.breathe(); return; }
   cuts.push(strike(a, b));
+  if (daily) keep(daily = { ...daily, cuts: cuts.slice() }); // 顔を見る前に残す。やり直しはない
   audio.cut();
   knocked = false; hintOn = false;
   lay(flash, from, to, 90);
@@ -192,9 +241,12 @@ view.addEventListener('pointercancel', () => { if (held) { letGo(); audio.breath
 
 /* ---- ボタン ---- */
 $('start').onclick = () => { audio.unlock(); hintOn = true; swayClock = 0; begin(); };
+$('daily').onclick = () => { audio.unlock(); hintOn = true; swayClock = 0; beginDaily(); };
 $('next').onclick = forward;
 $('again').onclick = begin;
-$('home').onclick = () => { letGo(); $('veil').style.opacity = 0; audio.breathe(); showTitle(); };
+function goHome() { letGo(); $('veil').style.opacity = 0; audio.breathe(); leaveDaily(); showTitle(); }
+$('home').onclick = goHome;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'title') paintDaily(); }); // 日付が変わっていたら、また遊べる
 $('howOpen').onclick = () => { $('how').hidden = false; $('how').scrollTop = 0; $('howClose').focus({ preventScroll: true }); };
 const closeHow = () => { $('how').hidden = true; if (pc) $('howOpen').focus(); };
 $('howClose').onclick = closeHow;
@@ -239,13 +291,16 @@ function picture() {
     let px = 42, lines;
     do { g.font = `800 ${px}px ${font}`; lines = fold(g, words(), w - 250); px -= 2; } while (lines.length > 2 && px > 24);
     lines.forEach((l, i) => g.fillText(l, x, h - bar + (lines.length > 1 ? 48 + i * 52 : 72)));
-    g.font = `700 32px ${font}`; g.fillText(t('name'), x, h - 44, 380);
+    g.font = `700 32px ${font}`; g.fillText(daily ? `${t('daily')} ${dayText(daily.n)}` : t('name'), x, h - 44, 380);
     g.fillStyle = '#c8321f'; g.font = `900 46px ${font}`; g.textAlign = rtl ? 'left' : 'right'; g.fillText(`${t('luck')} ${luck}`, x + side * (w - 256), h - 46, 260);
   }
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
 }
+// 今日の三本は、日付と3つの顔を並べて見せ合う
+const MARK = { smile: '😄', smirk: '😏', calm: '😌', blank: '😮', double: '🤪' };
+const dailyText = () => `${t('daily')} ${dayText(daily.n)} ${cuts.map((c) => MARK[c.face]).join('')} ${t('luck')} ${luck} ${quote(words())}`;
 $('share').onclick = async () => {
-  const text = `${mode === 'done' ? `${quote(words())} ${cuts.some((c) => c.face !== 'calm' && c.face !== 'blank') ? t('postDone', { n: luck }) : `${t('name')} ${t('luck')} ${luck}`}` : t(face === 'smile' || face === 'smirk' ? 'postSmile' : 'post')} #techgym`;
+  const text = `${mode === 'done' && daily ? dailyText() : mode === 'done' ? `${quote(words())} ${cuts.some((c) => c.face !== 'calm' && c.face !== 'blank') ? t('postDone', { n: luck }) : `${t('name')} ${t('luck')} ${luck}`}` : t(face === 'smile' || face === 'smirk' ? 'postSmile' : 'post')} #techgym`;
   let files;
   try { files = [new File([await picture()], 'takekiri.jpg', { type: 'image/jpeg' })]; } catch {}
   if (files && navigator.canShare?.({ files })) {
@@ -261,32 +316,34 @@ $('share').onclick = async () => {
 };
 
 /* ---- 毎コマ ---- */
-let last = 0, slow = 0, frames = 0, skip = false;
+let last = 0, skip = false, lost = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!$('how').hidden) { last = now; return; } // 遊び方を開いている間は描かない
+  if (lost || !$('how').hidden) { last = now; return; } // 遊び方を開いている間は描かない
   const busy = held || mode === 'sink' || mode === 'rise' || mode === 'cut' || mode === 'stow' || mode === 'gather' || mode === 'deliver' || ((mode === 'face' || mode === 'done') && clock < 2) || (swaying() && mode === 'ready');
   // 待っている間はスマホでは半分の回数だけ描く（電池と熱のため）
   if (!busy && !pc && (skip = !skip)) return;
-  const raw = (now - last) / 1000, dt = Math.min(0.05, raw || 0);
+  const raw = (now - last) / 1000, dt = Math.min(0.1, raw || 0);
   last = now;
   step(dt);
   if (!held) stage.leaves(dt);
   stage.render();
-  // 動いているときに遅れが続いたら、細かさを落とす
-  if (busy && raw < 0.3) { slow += raw; if (++frames === 40) { if (slow / frames > 0.022) stage.lighter(); slow = frames = 0; } }
+  if (busy) { const to = pace.note(raw); if (to !== null) stage.setLevel(to); }
 }
 addEventListener('resize', () => { stage.resize(); if (mode === 'title') stage.aim(1, 1.22); else if (mode === 'face') stage.aim(1); else if (mode === 'ready' || mode === 'rise') stage.aim(0); else if (mode === 'done' || mode === 'deliver') stage.gather(1); });
-view.addEventListener('webglcontextlost', (e) => e.preventDefault());
+// 描く仕組みを端末に取り上げられたら、止めて待つ。戻らなければ開き直す（今日の三本は続きから始まる）
+view.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = setTimeout(() => location.reload(), 6000); });
+view.addEventListener('webglcontextrestored', () => { clearTimeout(lost); lost = 0; stage.revive(); });
 
 setPlace(place);
 showTitle();
 paintText();
 stage.warm();
 requestAnimationFrame(frame);
-await audio.prepare().catch(() => {});
+window.booted = true;
+await audio.prepare((k) => { part = k; $('start').textContent = `${t('loading')} ${Math.round(k * 100)}%`; }).catch(() => {});
 loaded = true;
-$('start').disabled = false;
+$('start').disabled = $('daily').disabled = false;
 paintText();
 audio.breathe();
-if (new URLSearchParams(location.search).has('debug')) window.game = { step, setPlace, setGuest, state: () => ({ guest: who(), order, lean, mode, face, bamboo, clock, cuts, luck, swing }), stage };
+if (new URLSearchParams(location.search).has('debug')) window.game = { pace, step, setPlace, setGuest, state: () => ({ daily, place, guest: who(), order, lean, mode, face, bamboo, clock, cuts, luck, swing }), stage };
