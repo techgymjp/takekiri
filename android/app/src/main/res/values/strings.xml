@@ -4,6 +4,6 @@
     <string name="title_activity_main">Bamboo Cutting</string>
     <string name="package_name">jp.techgym.takekiri</string>
     <string name="custom_url_scheme">jp.techgym.takekiri</string>
-    <!-- Google AdMob のアプリ ID。いまは Google のサンプル。本番の ID を受け取ったら差し替える -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- Google AdMob のアプリ ID -->
+    <string name="admob_app_id">ca-app-pub-6411535997477460~6742982525</string>
 </resources>
