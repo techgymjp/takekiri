@@ -409,4 +409,5 @@ loaded = true;
 $('start').disabled = $('daily').disabled = false;
 paintText();
 audio.breathe();
+$('result').insertAdjacentHTML('beforeend', `<a id="android" href="https://play.google.com/store/apps/details?id=jp.techgym.takekiri" target="_blank" rel="noopener" data-t="android">${t('android')}</a>`); // @web-only アプリの中では出さない
 if (new URLSearchParams(location.search).has('debug')) window.game = { pace, step, setPlace, setGuest, state: () => ({ daily, place, guest: who(), order, lean, mode, face, bamboo, clock, cuts, luck, swing }), stage }; // @web-only 動作確認用
